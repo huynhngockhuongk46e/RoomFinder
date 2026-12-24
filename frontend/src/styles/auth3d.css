@@ -1,0 +1,747 @@
+.qnu3d-viewport {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 28px clamp(20px, 6.2vw, 92px);
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Roboto', sans-serif;
+}
+
+/* Fullscreen Campus Background Photo */
+.qnu3d-bg-photo {
+  position: fixed;
+  inset: 0;
+  background-image: url('/backgrounddangnhapdangky.png');
+  background-size: cover;
+  background-position: center;
+  z-index: 0;
+}
+
+/* Subtle Atmospheric Sky & Legibility Gradient */
+.qnu3d-bg-atmosphere {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(12 58 135 / 38%) 0%,
+      rgb(18 75 168 / 10%) 26%,
+      transparent 55%
+    ),
+    linear-gradient(
+      90deg,
+      rgb(10 42 102 / 18%) 0%,
+      transparent 48%,
+      rgb(255 255 255 / 8%) 100%
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top-Right Glossy Diagonal Light Streaks */
+.qnu3d-bg-rays {
+  position: fixed;
+  top: -120px;
+  right: -40px;
+  width: 420px;
+  height: 520px;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 38%,
+      rgb(255 255 255 / 18%) 38.5%,
+      rgb(255 255 255 / 18%) 43%,
+      transparent 43.5%,
+      transparent 49%,
+      rgb(255 255 255 / 12%) 49.5%,
+      rgb(255 255 255 / 12%) 52%,
+      transparent 52.5%
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top-Left University Brand Header */
+.qnu3d-top-brand {
+  position: fixed;
+  top: 26px;
+  left: 36px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgb(8 30 78 / 38%);
+}
+
+.qnu3d-logo-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 95%);
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 8px 20px rgb(10 35 88 / 30%),
+    0 0 0 2px rgb(255 255 255 / 45%);
+  flex-shrink: 0;
+}
+
+.qnu3d-logo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.qnu3d-brand-divider {
+  width: 1.5px;
+  height: 46px;
+  background: rgb(255 255 255 / 72%);
+  border-radius: 2px;
+}
+
+.qnu3d-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.qnu3d-brand-text strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.qnu3d-brand-text span {
+  font-size: 13.5px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(255 255 255 / 92%);
+}
+
+/* Bottom-Left Curved Blue Wave Banner */
+.qnu3d-wave-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 164px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.qnu3d-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qnu3d-wave-features {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 44px;
+  padding: 0 46px 24px;
+}
+
+.qnu3d-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #ffffff;
+}
+
+.qnu3d-feature-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: #dbeafe;
+  flex-shrink: 0;
+}
+
+.qnu3d-feature-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.qnu3d-feature-item strong,
+.qnu3d-feature-item span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.28;
+  color: #ffffff;
+}
+
+.qnu3d-feature-item span {
+  font-weight: 500;
+  color: rgb(239 246 255 / 94%);
+}
+
+/* Right Floating Frosted White Glass Card */
+.qnu3d-card-stage {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 442px;
+  perspective: 1200px;
+}
+
+.qnu3d-card {
+  width: 100%;
+  padding: 32px 34px 26px;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 85%);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 95%) 0%,
+    rgb(245 249 255 / 92%) 100%
+  );
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 26px 60px rgb(11 39 92 / 24%),
+    0 8px 20px rgb(15 23 42 / 10%),
+    inset 0 2px 0 #ffffff;
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.qnu3d-card-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.qnu3d-card-header h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  color: #104194;
+  letter-spacing: -0.02em;
+}
+
+.qnu3d-card-header p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.qnu3d-title-bar {
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #60a5fa, #1d6fe2);
+}
+
+/* Form Controls */
+.qnu3d-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.qnu3d-form-register {
+  gap: 10.5px;
+}
+
+.qnu3d-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.qnu3d-field-icon {
+  position: absolute;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: #5b7294;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.qnu3d-field-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.qnu3d-input-box input {
+  width: 100%;
+  height: 44px;
+  padding: 0 38px 0 42px;
+  border-radius: 10px;
+  border: 1px solid #d4e0ee;
+  background: rgb(255 255 255 / 88%);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13.5px;
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 3%);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.qnu3d-input-box input::placeholder {
+  color: #7e8ea5;
+}
+
+.qnu3d-input-box input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #1d6fe2;
+  box-shadow: 0 0 0 3.5px rgb(29 111 226 / 14%);
+}
+
+.qnu3d-eye-btn {
+  position: absolute;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b7294;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.qnu3d-eye-btn:hover {
+  background: #eef4fc;
+  color: #104194;
+}
+
+.qnu3d-eye-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.qnu3d-code-role-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qnu3d-role-select {
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #d4e0ee;
+  background: rgb(255 255 255 / 92%);
+  color: #104194;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qnu3d-role-select:focus {
+  outline: none;
+  border-color: #1d6fe2;
+  box-shadow: 0 0 0 3.5px rgb(29 111 226 / 14%);
+}
+
+/* Captcha Row */
+.qnu3d-captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qnu3d-captcha-field input {
+  padding-right: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.qnu3d-captcha-img-wrap {
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid #cfe0f5;
+  background: #f4f8ff;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgb(16 65 148 / 8%);
+}
+
+.qnu3d-captcha-img {
+  display: block;
+  width: 122px;
+  height: 42px;
+  object-fit: cover;
+}
+
+.qnu3d-captcha-placeholder {
+  width: 122px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.qnu3d-captcha-refresh {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1e3a8a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.qnu3d-captcha-refresh:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.qnu3d-captcha-progress {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    #2563eb 0 var(--countdown-progress),
+    transparent var(--countdown-progress) 100%
+  );
+  transition: background 0.9s linear;
+}
+
+.qnu3d-captcha-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  pointer-events: none;
+}
+
+@keyframes qnu3dSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.qnu3d-spin {
+  animation: qnu3dSpin 0.8s linear infinite;
+}
+
+/* Options / Checkbox Row */
+.qnu3d-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  margin-top: 1px;
+}
+
+.qnu3d-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #475569;
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.qnu3d-checkbox-label input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: #1b6de5;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qnu3d-terms-label {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.qnu3d-terms-highlight {
+  color: #1b6de5;
+  font-weight: 600;
+}
+
+.qnu3d-link-muted {
+  color: #1b6de5;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.qnu3d-link-muted:hover {
+  text-decoration: underline;
+}
+
+/* Primary Blue Button */
+.qnu3d-btn-primary {
+  width: 100%;
+  height: 45px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #1b6de5 0%, #0d52b8 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow:
+    0 10px 22px rgb(13 82 184 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 26%);
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+
+.qnu3d-btn-primary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.qnu3d-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 26px rgb(13 82 184 / 35%),
+    inset 0 1px 0 rgb(255 255 255 / 32%);
+  filter: brightness(1.04);
+}
+
+.qnu3d-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.qnu3d-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Divider */
+.qnu3d-divider {
+  position: relative;
+  text-align: center;
+  margin: 1px 0;
+}
+
+.qnu3d-divider::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #dbe4f0;
+  content: '';
+}
+
+.qnu3d-divider span {
+  position: relative;
+  padding: 0 12px;
+  background: #f9fbff;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Google Button */
+.qnu3d-btn-google {
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #cbd7e6;
+  background: rgb(255 255 255 / 88%);
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 4%);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.qnu3d-btn-google:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.qnu3d-btn-google:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Bottom Account Switch Link */
+.qnu3d-bottom-switch {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.qnu3d-bottom-switch a {
+  color: #104194;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qnu3d-bottom-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Alerts & Hints */
+.qnu3d-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.qnu3d-alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.qnu3d-alert-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.qnu3d-alert-error .qnu3d-alert-dot {
+  background: #ef4444;
+}
+
+.qnu3d-alert-success {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.qnu3d-alert-success .qnu3d-alert-dot {
+  background: #22c55e;
+}
+
+.qnu3d-setup-hint {
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.qnu3d-setup-hint code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #fef3c7;
+  font-size: 11px;
+}
+
+/* Responsive */
+@media (max-width: 1040px) {
+  .qnu3d-wave-features {
+    gap: 22px;
+    padding: 0 24px 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .qnu3d-viewport {
+    justify-content: center;
+    padding: 96px 16px 32px;
+  }
+
+  .qnu3d-top-brand {
+    top: 16px;
+    left: 18px;
+    gap: 10px;
+  }
+
+  .qnu3d-logo-circle {
+    width: 48px;
+    height: 48px;
+  }
+
+  .qnu3d-brand-divider {
+    height: 36px;
+  }
+
+  .qnu3d-brand-text strong {
+    font-size: 13.5px;
+  }
+
+  .qnu3d-brand-text span {
+    font-size: 11.5px;
+  }
+
+  .qnu3d-wave-banner {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .qnu3d-card {
+    padding: 24px 20px 22px;
+  }
+
+  .qnu3d-code-role-row,
+  .qnu3d-captcha-row {
+    flex-wrap: wrap;
+  }
+
+  .qnu3d-role-select {
+    width: 100%;
+  }
+
+  .qnu3d-captcha-field {
+    flex: 1 1 100%;
+  }
+
+  .qnu3d-captcha-img {
+    width: 150px;
+  }
+}

@@ -1,1349 +1,90 @@
-import { useEffect, useState } from 'react';
+import { Component, useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
-  Link,
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from 'react-router-dom';
 import api from './api';
+import AdminDashboard, { AdminSidebar } from './components/AdminStats';
+import AdminIncidents from './components/AdminIncidents';
+import AdminUsers from './components/AdminUsers';
+import AdminAnalytics from './components/AdminAnalytics';
+import AdminSettings from './components/AdminSettings';
+import FilterBar from './components/FilterBar';
+import StudentDashboard from './components/StudentDashboard';
+import ChatboxWidget from './components/ChatboxWidget';
+import {
+  ForgotPassword,
+  Login,
+  Register,
+  ResetPassword,
+} from './components/AuthPages';
 import './App.css';
+import './styles/adminSchedules.css';
 
-function AuthLayout({ children, title, subtitle }) {
-  return (
-    <div className="qnu-login-container">
-      <div className="qnu-left-bg" />
-      <div className="qnu-right-panel">
-        <div className="qnu-header">
-          <img src="/logo.png" alt="Logo" className="qnu-logo" />
-          <h2 className="qnu-university-name">TRƯỜNG ĐẠI HỌC QUY NHƠN</h2>
-          <h3 className="qnu-portal-name">CỔNG THÔNG TIN ĐÀO TẠO</h3>
-        </div>
-        <div className="qnu-login-card">
-          <h1 className="qnu-title">{title}</h1>
-          <p className="qnu-subtitle">{subtitle}</p>
-          {children}
-        </div>
-        <div className="qnu-footer">
-          © Copyright © 2026 Trường Đại học Quy Nhơn | All Rights Reserved
-          Developed by DSC
-        </div>
-      </div>
-    </div>
-  );
-}
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
 
-function Message({ children, type = 'error' }) {
-  return <div className={`qnu-message qnu-message-${type}`}>{children}</div>;
-}
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
 
-function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
-
-  const handleLogin = async (event) => {
-    event.preventDefault();
-    if (!email || !password) {
-      setError('Tên đăng nhập và mật khẩu là bắt buộc');
-      return;
-    }
-    try {
-      const response = await api.post('/auth/login', {
-        emailOrCode: email,
-        password,
-      });
-      localStorage.setItem('token', response.data.accessToken);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      if (response.data.user.role === 'ADMIN') {
-        navigate('/admin');
-      } else {
-        navigate('/student');
-      }
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message ||
-          'Tên đăng nhập hoặc mật khẩu không đúng',
-      );
-    }
-  };
-
-  return (
-    <AuthLayout title="ĐĂNG NHẬP" subtitle="Cổng thông tin đào tạo">
-      <form onSubmit={handleLogin}>
-        {error && <span className="qnu-error-text">{error}</span>}
-        <div className="qnu-form-group">
-          <label htmlFor="login-email">Tên đăng nhập</label>
-          <input
-            id="login-email"
-            type="text"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setError('');
-            }}
-            className={error ? 'qnu-input-error' : ''}
-          />
-        </div>
-        <div className="qnu-form-group">
-          <label htmlFor="login-password">Mật khẩu</label>
-          <input
-            id="login-password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </div>
-        <button type="submit" className="qnu-btn-primary">
-          Đăng nhập
-        </button>
-        <div className="qnu-auth-links">
-          <Link to="/forgot-password">Quên mật khẩu?</Link>
-          <Link to="/register">Đăng ký ngay</Link>
-        </div>
-      </form>
-    </AuthLayout>
-  );
-}
-
-function Register() {
-  const [form, setForm] = useState({
-    fullName: '',
-    userCode: '',
-    email: '',
-    password: '',
-    role: 'STUDENT',
-  });
-  const [message, setMessage] = useState(null);
-  const navigate = useNavigate();
-
-  const updateField = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const handleRegister = async (event) => {
-    event.preventDefault();
-    setMessage(null);
-    try {
-      await api.post('/auth/register', form);
-      setMessage({ type: 'success', text: 'Đăng ký thành công!' });
-      setTimeout(() => navigate('/'), 2000);
-    } catch (requestError) {
-      const error = requestError.response?.data?.message;
-      setMessage({
-        type: 'error',
-        text: Array.isArray(error)
-          ? error.join(', ')
-          : error || 'Đăng ký thất bại. Vui lòng kiểm tra lại.',
-      });
-    }
-  };
-
-  return (
-    <AuthLayout title="ĐĂNG KÝ" subtitle="Tạo tài khoản mới">
-      <form onSubmit={handleRegister}>
-        {message && <Message type={message.type}>{message.text}</Message>}
-        {[
-          ['fullName', 'Họ và tên', 'text'],
-          ['userCode', 'Mã Sinh viên / Giảng viên', 'text'],
-          ['email', 'Email', 'email'],
-          ['password', 'Mật khẩu', 'password'],
-        ].map(([field, label, type]) => (
-          <div className="qnu-form-group" key={field}>
-            <label htmlFor={`register-${field}`}>{label}</label>
-            <input
-              id={`register-${field}`}
-              type={type}
-              required
-              minLength={field === 'password' ? 6 : undefined}
-              value={form[field]}
-              onChange={(event) => updateField(field, event.target.value)}
-            />
-          </div>
-        ))}
-        <div className="qnu-form-group">
-          <label htmlFor="register-role">Vai trò</label>
-          <select
-            id="register-role"
-            value={form.role}
-            onChange={(event) => updateField('role', event.target.value)}
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 32, textAlign: 'center', fontFamily: 'sans-serif' }}>
+          <h2>Đã xảy ra lỗi hiển thị</h2>
+          <p>Vui lòng tải lại trang để tiếp tục sử dụng hệ thống.</p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => window.location.reload()}
           >
-            <option value="STUDENT">Sinh viên</option>
-            <option value="LECTURER">Giảng viên</option>
-          </select>
+            Tải lại trang
+          </button>
         </div>
-        <button type="submit" className="qnu-btn-primary">
-          Đăng ký
-        </button>
-        <div className="qnu-auth-links qnu-auth-links-center">
-          <Link to="/">Quay lại đăng nhập</Link>
-        </div>
-      </form>
-    </AuthLayout>
-  );
-}
-
-function ForgotPassword() {
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState(null);
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setMessage(null);
-    try {
-      const response = await api.post('/auth/forgot-password', {
-        email: email.trim().toLowerCase(),
-      });
-      setMessage({
-        type: 'success',
-        text: response.data.message,
-      });
-    } catch {
-      setMessage({ type: 'error', text: 'Có lỗi xảy ra, vui lòng thử lại.' });
-    }
-  };
-
-  return (
-    <AuthLayout title="QUÊN MẬT KHẨU" subtitle="Khôi phục tài khoản">
-      <form onSubmit={handleSubmit}>
-        {message && <Message type={message.type}>{message.text}</Message>}
-        <div className="qnu-form-group">
-          <label htmlFor="forgot-email">Nhập Email của bạn</label>
-          <input
-            id="forgot-email"
-            type="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </div>
-        <button type="submit" className="qnu-btn-primary">
-          Gửi yêu cầu
-        </button>
-        <div className="qnu-auth-links qnu-auth-links-center">
-          <Link to="/reset-password">Đã có mã? Đặt lại mật khẩu</Link>
-        </div>
-      </form>
-    </AuthLayout>
-  );
-}
-
-function ResetPassword() {
-  const [token, setToken] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [message, setMessage] = useState(null);
-  const navigate = useNavigate();
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setMessage(null);
-    try {
-      await api.post('/auth/reset-password', { token, newPassword });
-      setMessage({ type: 'success', text: 'Đổi mật khẩu thành công!' });
-      setTimeout(() => navigate('/'), 2000);
-    } catch (requestError) {
-      setMessage({
-        type: 'error',
-        text: requestError.response?.data?.message || 'Mã không hợp lệ',
-      });
-    }
-  };
-
-  return (
-    <AuthLayout title="ĐẶT LẠI MẬT KHẨU" subtitle="Tạo mật khẩu mới">
-      <form onSubmit={handleSubmit}>
-        {message && <Message type={message.type}>{message.text}</Message>}
-        <div className="qnu-form-group">
-          <label htmlFor="reset-token">
-            Mã khôi phục (Vui lòng kiểm tra Email)
-          </label>
-          <input
-            id="reset-token"
-            type="text"
-            required
-            placeholder="Nhập mã 6 ký tự trong Email của bạn"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-          />
-        </div>
-        <div className="qnu-form-group">
-          <label htmlFor="reset-password">Mật khẩu mới</label>
-          <input
-            id="reset-password"
-            type="password"
-            required
-            minLength={6}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-          />
-        </div>
-        <button type="submit" className="qnu-btn-primary">
-          Xác nhận
-        </button>
-      </form>
-    </AuthLayout>
-  );
-}
-
-function StudentDashboard() {
-  const [user] = useState(() =>
-    JSON.parse(localStorage.getItem('user') || 'null'),
-  );
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('search');
-  const [searchForm, setSearchForm] = useState({
-    date: new Date().toISOString().split('T')[0],
-    startTime: '07:00',
-    endTime: '09:00',
-    capacity: 40,
-    type: 'Lý thuyết',
-  });
-  const [searchResults, setSearchResults] = useState(null);
-  const [myBookings, setMyBookings] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
-  const [selectedBookingId, setSelectedBookingId] = useState(null);
-  const [newEndTime, setNewEndTime] = useState('');
-  const [isIncidentModalOpen, setIsIncidentModalOpen] = useState(false);
-  const [incidentForm, setIncidentForm] = useState({
-    title: '',
-    description: '',
-    roomId: '',
-    image: null,
-  });
-
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate('/');
-  };
-
-  const handleSearch = async (event) => {
-    event.preventDefault();
-    setError('');
-    setSuccess('');
-    setLoading(true);
-    setSearchResults(null);
-    try {
-      const response = await api.get('/bookings/search', {
-        params: {
-          ...searchForm,
-          capacity: Number(searchForm.capacity),
-        },
-      });
-      setSearchResults(response.data);
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Lỗi tìm kiếm phòng');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBookRoom = async (roomId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn đặt phòng này?')) return;
-    setError('');
-    setSuccess('');
-    try {
-      await api.post('/bookings', {
-        roomId,
-        date: searchForm.date,
-        startTime: searchForm.startTime,
-        endTime: searchForm.endTime,
-      });
-      setSuccess('Đặt phòng thành công! Bạn có thể xem ở tab Lịch sử.');
-      setSearchResults((rooms) => rooms.filter((room) => room.id !== roomId));
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message ||
-          'Lỗi đặt phòng. Có thể phòng vừa được người khác đặt.',
       );
     }
-  };
-
-  const fetchMyBookings = async () => {
-    try {
-      const response = await api.get('/bookings/my-history');
-      setMyBookings(response.data);
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || 'Lỗi tải lịch sử đặt phòng',
-      );
-    }
-  };
-
-  useEffect(() => {
-    if (activeTab !== 'history') return;
-    const loadBookings = async () => {
-      try {
-        const response = await api.get('/bookings/my-history');
-        setMyBookings(response.data);
-      } catch (requestError) {
-        setError(
-          requestError.response?.data?.message ||
-            'Lỗi tải lịch sử đặt phòng',
-        );
-      }
-    };
-    loadBookings();
-  }, [activeTab]);
-
-  const handleCancelBooking = async (id) => {
-    if (!window.confirm('Bạn có chắc chắn muốn hủy lượt đặt phòng này?')) {
-      return;
-    }
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch(`/bookings/${id}/cancel`);
-      setSuccess('Đã hủy lượt đặt phòng thành công!');
-      await fetchMyBookings();
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Lỗi hủy phòng');
-    }
-  };
-
-  const handleCheckIn = async (id) => {
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch(`/bookings/${id}/check-in`);
-      setSuccess('Đã xác nhận sử dụng phòng thành công!');
-      await fetchMyBookings();
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Lỗi xác nhận');
-    }
-  };
-
-  const handleEndEarly = async (id) => {
-    if (
-      !window.confirm(
-        'Bạn có chắc muốn kết thúc sớm? Phần thời gian còn lại sẽ bị hủy.',
-      )
-    ) {
-      return;
-    }
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch(`/bookings/${id}/end-early`);
-      setSuccess('Đã kết thúc sớm thành công!');
-      await fetchMyBookings();
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || 'Lỗi kết thúc sớm',
-      );
-    }
-  };
-
-  const handleOpenExtend = (booking) => {
-    setSelectedBookingId(booking.id);
-    setNewEndTime(booking.endTime.slice(0, 5));
-    setIsExtendModalOpen(true);
-  };
-
-  const handleExtend = async (event) => {
-    event.preventDefault();
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch(`/bookings/${selectedBookingId}/extend`, { newEndTime });
-      setSuccess('Gia hạn phòng thành công!');
-      setIsExtendModalOpen(false);
-      await fetchMyBookings();
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Lỗi gia hạn phòng');
-    }
-  };
-
-  const handleSendIncident = async (event) => {
-    event.preventDefault();
-    setError('');
-    setSuccess('');
-    const formData = new FormData();
-    formData.append('title', incidentForm.title);
-    formData.append('description', incidentForm.description);
-    formData.append('roomId', incidentForm.roomId);
-    if (incidentForm.image) {
-      formData.append('image', incidentForm.image);
-    }
-
-    try {
-      await api.post('/incidents', formData);
-      setSuccess('Gửi báo cáo sự cố thành công!');
-      setIsIncidentModalOpen(false);
-      setIncidentForm({
-        title: '',
-        description: '',
-        roomId: '',
-        image: null,
-      });
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || 'Lỗi gửi báo cáo sự cố',
-      );
-    }
-  };
-
-  const changeTab = (tab) => {
-    setActiveTab(tab);
-    setError('');
-    setSuccess('');
-  };
-
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU STUDENT</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li
-            className={activeTab === 'search' ? 'active' : ''}
-            onClick={() => changeTab('search')}
-          >
-            Tìm phòng trống
-          </li>
-          <li
-            className={activeTab === 'history' ? 'active' : ''}
-            onClick={() => changeTab('history')}
-          >
-            Lịch sử đặt phòng
-          </li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
-
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>
-            {activeTab === 'search'
-              ? 'Tìm kiếm phòng trống'
-              : 'Lịch sử đặt phòng của bạn'}
-          </h2>
-          <div className="admin-user-actions">
-            <span>
-              👤 {user?.fullName} ({user?.userCode})
-            </span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
-
-        {error && <div className="booking-alert booking-alert-error">{error}</div>}
-        {success && (
-          <div className="booking-alert booking-alert-success">{success}</div>
-        )}
-
-        {activeTab === 'search' && (
-          <>
-            <section className="admin-card">
-              <h3>Nhập yêu cầu tìm phòng</h3>
-              <form onSubmit={handleSearch} className="booking-search-form">
-                <label>
-                  Ngày sử dụng
-                  <input
-                    type="date"
-                    required
-                    value={searchForm.date}
-                    onChange={(event) =>
-                      setSearchForm({
-                        ...searchForm,
-                        date: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <div style={{ flex: '1 1 150px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 'bold' }}>
-                    Giờ bắt đầu
-                  </label>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                    }}
-                  >
-                    <select
-                      value={searchForm.startTime.split(':')[0]}
-                      onChange={(event) => {
-                        const minute = searchForm.startTime.split(':')[1];
-                        setSearchForm({
-                          ...searchForm,
-                          startTime: `${event.target.value}:${minute}`,
-                        });
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '9px',
-                        borderRadius: '4px',
-                        border: '1px solid #d1d5db',
-                      }}
-                    >
-                      {Array.from({ length: 24 }, (_, index) => {
-                        const hour = index.toString().padStart(2, '0');
-                        return (
-                          <option key={hour} value={hour}>
-                            {hour}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <span style={{ fontWeight: 'bold' }}>:</span>
-                    <select
-                      value={searchForm.startTime.split(':')[1]}
-                      onChange={(event) => {
-                        const hour = searchForm.startTime.split(':')[0];
-                        setSearchForm({
-                          ...searchForm,
-                          startTime: `${hour}:${event.target.value}`,
-                        });
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '9px',
-                        borderRadius: '4px',
-                        border: '1px solid #d1d5db',
-                      }}
-                    >
-                      {Array.from({ length: 60 }, (_, index) => {
-                        const minute = index.toString().padStart(2, '0');
-                        return (
-                          <option key={minute} value={minute}>
-                            {minute}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                </div>
-                <div style={{ flex: '1 1 150px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 'bold' }}>
-                    Giờ kết thúc
-                  </label>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                    }}
-                  >
-                    <select
-                      value={searchForm.endTime.split(':')[0]}
-                      onChange={(event) => {
-                        const minute = searchForm.endTime.split(':')[1];
-                        setSearchForm({
-                          ...searchForm,
-                          endTime: `${event.target.value}:${minute}`,
-                        });
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '9px',
-                        borderRadius: '4px',
-                        border: '1px solid #d1d5db',
-                      }}
-                    >
-                      {Array.from({ length: 24 }, (_, index) => {
-                        const hour = index.toString().padStart(2, '0');
-                        return (
-                          <option key={hour} value={hour}>
-                            {hour}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <span style={{ fontWeight: 'bold' }}>:</span>
-                    <select
-                      value={searchForm.endTime.split(':')[1]}
-                      onChange={(event) => {
-                        const hour = searchForm.endTime.split(':')[0];
-                        setSearchForm({
-                          ...searchForm,
-                          endTime: `${hour}:${event.target.value}`,
-                        });
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '9px',
-                        borderRadius: '4px',
-                        border: '1px solid #d1d5db',
-                      }}
-                    >
-                      {Array.from({ length: 60 }, (_, index) => {
-                        const minute = index.toString().padStart(2, '0');
-                        return (
-                          <option key={minute} value={minute}>
-                            {minute}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                </div>
-                <label>
-                  Số người
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={searchForm.capacity}
-                    onChange={(event) =>
-                      setSearchForm({
-                        ...searchForm,
-                        capacity: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Loại phòng
-                  <select
-                    value={searchForm.type}
-                    onChange={(event) =>
-                      setSearchForm({
-                        ...searchForm,
-                        type: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="Lý thuyết">Lý thuyết</option>
-                    <option value="Thực hành">Thực hành</option>
-                  </select>
-                </label>
-                <button type="submit" className="btn-primary" disabled={loading}>
-                  {loading ? 'Đang tìm...' : 'Tìm phòng'}
-                </button>
-              </form>
-            </section>
-
-            {searchResults && (
-              <section className="admin-card">
-                <h3>Kết quả tìm kiếm ({searchResults.length} phòng trống)</h3>
-                {searchResults.length === 0 ? (
-                  <p className="empty-search">
-                    Không có phòng phù hợp trong khung giờ này.
-                  </p>
-                ) : (
-                  <div className="admin-table-container">
-                    <table className="admin-table">
-                      <thead>
-                        <tr>
-                          <th>Tên phòng</th>
-                          <th>Tòa nhà</th>
-                          <th>Sức chứa</th>
-                          <th>Loại</th>
-                          <th>Thiết bị</th>
-                          <th>Hành động</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {searchResults.map((room) => (
-                          <tr key={room.id}>
-                            <td className="room-name">{room.name}</td>
-                            <td>{room.building || '-'}</td>
-                            <td>{room.capacity} chỗ</td>
-                            <td>{room.type}</td>
-                            <td>{room.description || '---'}</td>
-                            <td className="action-cell">
-                              <button
-                                className="booking-button"
-                                onClick={() => handleBookRoom(room.id)}
-                              >
-                                Đặt phòng này
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            )}
-          </>
-        )}
-
-        {activeTab === 'history' && (
-          <section className="admin-card">
-            <h3>Các lượt đặt phòng của bạn</h3>
-            <div className="admin-table-container">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Phòng</th>
-                    <th>Ngày đặt</th>
-                    <th>Thời gian</th>
-                    <th>Trạng thái</th>
-                    <th>Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {myBookings.map((booking) => (
-                    <tr key={booking.id}>
-                      <td className="room-name">{booking.room?.name || '-'}</td>
-                      <td>
-                        {new Date(`${booking.date}T00:00:00`).toLocaleDateString(
-                          'vi-VN',
-                        )}
-                      </td>
-                      <td>
-                        {booking.startTime} - {booking.endTime}
-                      </td>
-                      <td>
-                        <span
-                          className={`status-badge ${
-                            booking.status === 'Đã đặt'
-                              ? 'status-active'
-                            : booking.status === 'Đang sử dụng'
-                              ? 'status-in-use'
-                            : booking.status === 'Kết thúc sớm'
-                              ? 'status-warning'
-                            : booking.status === 'Hoàn thành'
-                              ? 'status-completed'
-                              : 'status-locked'
-                        }`}
-                        >
-                          {booking.status}
-                        </span>
-                      </td>
-                      <td className="action-cell">
-                        {booking.status === 'Đã đặt' && (
-                          <button
-                            className="booking-button"
-                            onClick={() => handleCheckIn(booking.id)}
-                          >
-                            Xác nhận
-                          </button>
-                        )}
-                        {booking.status === 'Đã đặt' && (
-                          <button
-                            className="btn-danger room-action-button"
-                            onClick={() => handleCancelBooking(booking.id)}
-                          >
-                            Hủy đặt
-                          </button>
-                        )}
-                        {booking.status === 'Đang sử dụng' && (
-                          <div className="booking-action-group">
-                            <button
-                              className="btn-primary room-action-button"
-                              onClick={() => handleOpenExtend(booking)}
-                            >
-                              Gia hạn
-                            </button>
-                            <button
-                              className="btn-warning room-action-button"
-                              onClick={() => handleEndEarly(booking.id)}
-                            >
-                              Kết thúc sớm
-                            </button>
-                            <button
-                              className="btn-secondary room-action-button"
-                              onClick={() => {
-                                setIncidentForm({
-                                  ...incidentForm,
-                                  roomId: booking.roomId,
-                                });
-                                setIsIncidentModalOpen(true);
-                              }}
-                            >
-                              Báo sự cố
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {myBookings.length === 0 && (
-                    <tr>
-                      <td colSpan="5" className="empty-table">
-                        Bạn chưa có lượt đặt phòng nào.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {isExtendModalOpen && (
-          <div className="modal-overlay">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h3>Gia hạn thời gian sử dụng</h3>
-                <button
-                  type="button"
-                  className="close-btn"
-                  onClick={() => setIsExtendModalOpen(false)}
-                  aria-label="Đóng"
-                >
-                  &times;
-                </button>
-              </div>
-              <form onSubmit={handleExtend} className="edit-form">
-                <label>
-                  Chọn giờ kết thúc mới
-                  <input
-                    type="time"
-                    required
-                    value={newEndTime}
-                    onChange={(event) => setNewEndTime(event.target.value)}
-                  />
-                </label>
-                <p className="extend-hint">
-                  Chỉ được gia hạn khi đã dùng quá 2/3 thời gian và tổng thời
-                  gian không quá 4 tiếng.
-                </p>
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setIsExtendModalOpen(false)}
-                  >
-                    Hủy
-                  </button>
-                  <button type="submit" className="btn-primary">
-                    Xác nhận gia hạn
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {isIncidentModalOpen && (
-          <div className="modal-overlay">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h3>Báo cáo sự cố phòng học</h3>
-                <button
-                  type="button"
-                  className="close-btn"
-                  onClick={() => setIsIncidentModalOpen(false)}
-                  aria-label="Đóng"
-                >
-                  &times;
-                </button>
-              </div>
-              <form onSubmit={handleSendIncident} className="edit-form">
-                <label>
-                  Tiêu đề sự cố
-                  <input
-                    type="text"
-                    required
-                    placeholder="VD: Hỏng máy chiếu"
-                    value={incidentForm.title}
-                    onChange={(event) =>
-                      setIncidentForm({
-                        ...incidentForm,
-                        title: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Mô tả chi tiết
-                  <textarea
-                    required
-                    rows="4"
-                    placeholder="Mô tả tình trạng..."
-                    value={incidentForm.description}
-                    onChange={(event) =>
-                      setIncidentForm({
-                        ...incidentForm,
-                        description: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Đính kèm ảnh (tùy chọn)
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) =>
-                      setIncidentForm({
-                        ...incidentForm,
-                        image: event.target.files?.[0] || null,
-                      })
-                    }
-                  />
-                </label>
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setIsIncidentModalOpen(false)}
-                  >
-                    Hủy
-                  </button>
-                  <button type="submit" className="btn-primary">
-                    Gửi báo cáo
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
+    return this.props.children;
+  }
 }
 
 function ProtectedRoute({ allowedRoles, children }) {
+  const location = useLocation();
   const token = localStorage.getItem('token');
   const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
 
   if (!token) {
+    const target = `${location.pathname}${location.search || ''}`;
+    if (target && target !== '/') {
+      sessionStorage.setItem('qnu_post_login_redirect', target);
+    }
     return <Navigate to="/" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(currentUser?.role)) {
-    return <Navigate to="/student" replace />;
+    return (
+      <Navigate
+        to={currentUser?.role === 'ADMIN' ? '/admin/stats' : '/student'}
+        replace
+      />
+    );
   }
 
   return children;
 }
 
-function AdminDashboard() {
-  const [users, setUsers] = useState([]);
-  const [search, setSearch] = useState('');
-  const [user, setUser] = useState(() =>
-    JSON.parse(localStorage.getItem('user') || 'null'),
-  );
-  const [editingUser, setEditingUser] = useState(null);
-  const [editForm, setEditForm] = useState({
-    fullName: '',
-    userCode: '',
-    email: '',
-    role: 'STUDENT',
-    password: '',
-  });
-  const [editError, setEditError] = useState('');
-  const navigate = useNavigate();
-
-  const fetchUsers = async (term = search) => {
-    try {
-      const response = await api.get('/users', { params: { search: term } });
-      setUsers(response.data);
-    } catch (requestError) {
-      alert(
-        `Lỗi tải danh sách: ${
-          requestError.response?.data?.message || requestError.message
-        }`,
-      );
-      if ([401, 403].includes(requestError.response?.status)) navigate('/');
-    }
-  };
-
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        const response = await api.get('/users', { params: { search: '' } });
-        setUsers(response.data);
-      } catch (requestError) {
-        alert(
-          `Lỗi tải danh sách: ${
-            requestError.response?.data?.message || requestError.message
-          }`,
-        );
-        if ([401, 403].includes(requestError.response?.status)) {
-          navigate('/');
-        }
-      }
-    };
-    loadUsers();
-  }, [navigate]);
-
-  const handleChangeRole = async (id, role) => {
-    try {
-      await api.patch(`/users/${id}/role`, { role });
-      await fetchUsers();
-    } catch {
-      alert('Lỗi đổi quyền');
-    }
-  };
-
-  const handleToggleLock = async (id) => {
-    try {
-      await api.patch(`/users/${id}/toggle-lock`);
-      await fetchUsers();
-    } catch {
-      alert('Lỗi thao tác khóa tài khoản');
-    }
-  };
-
-  const handleOpenEdit = (item) => {
-    setEditingUser(item.id);
-    setEditForm({
-      fullName: item.fullName,
-      userCode: item.userCode,
-      email: item.email,
-      role: item.role,
-      password: '',
-    });
-    setEditError('');
-  };
-
-  const handleUpdateUser = async (event) => {
-    event.preventDefault();
-    setEditError('');
-    try {
-      const response = await api.patch(`/users/${editingUser}`, editForm);
-      if (editingUser === user?.id) {
-        setUser(response.data);
-        localStorage.setItem('user', JSON.stringify(response.data));
-      }
-      setEditingUser(null);
-      await fetchUsers();
-    } catch (requestError) {
-      setEditError(
-        requestError.response?.data?.message || 'Lỗi cập nhật người dùng',
-      );
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate('/');
-  };
-
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU ADMIN</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li className="active" onClick={() => navigate('/admin')}>
-            Quản lý Người dùng
-          </li>
-          <li onClick={() => navigate('/admin/rooms')}>
-            Quản lý Phòng học
-          </li>
-          <li onClick={() => navigate('/admin/schedules')}>
-            Thời khóa biểu
-          </li>
-          <li onClick={() => navigate('/admin/incidents')}>
-            Quản lý Sự cố
-          </li>
-          <li onClick={() => navigate('/admin/stats')}>
-            Thống kê Báo cáo
-          </li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
-
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>Quản lý Người Dùng</h2>
-          <div className="admin-user-actions">
-            <span>👤 {user?.fullName}</span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
-
-        <section className="admin-card">
-          <h3>Danh sách tài khoản</h3>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              fetchUsers();
-            }}
-            className="admin-form-row admin-search-row"
-          >
-            <input
-              placeholder="Tìm kiếm theo tên, email hoặc mã số..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <button type="submit" className="btn-primary">Tìm kiếm</button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setSearch('');
-                fetchUsers('');
-              }}
-            >
-              Tải lại
-            </button>
-          </form>
-
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Họ Tên</th>
-                  <th>Mã số</th>
-                  <th>Email</th>
-                  <th>Vai Trò</th>
-                  <th>Trạng Thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((item) => {
-                  const isCurrentUser = item.email === user?.email;
-                  return (
-                    <tr key={item.id}>
-                      <td className="user-name">{item.fullName}</td>
-                      <td>{item.userCode}</td>
-                      <td>{item.email}</td>
-                      <td>
-                        <select
-                          className="role-select"
-                          value={item.role}
-                          disabled={isCurrentUser}
-                          onChange={(event) =>
-                            handleChangeRole(item.id, event.target.value)
-                          }
-                        >
-                          <option value="STUDENT">Sinh viên</option>
-                          <option value="LECTURER">Giảng viên</option>
-                          <option value="ADMIN">Admin</option>
-                        </select>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${item.isActive ? 'status-active' : 'status-locked'}`}>
-                          {item.isActive ? 'Hoạt động' : 'Đã khóa'}
-                        </span>
-                      </td>
-                      <td className="action-cell">
-                        <button
-                          className="edit-button"
-                          onClick={() => handleOpenEdit(item)}
-                        >
-                          Sửa
-                        </button>
-                        <button
-                          className={`lock-button ${item.isActive ? 'lock' : 'unlock'}`}
-                          disabled={isCurrentUser}
-                          onClick={() => handleToggleLock(item.id)}
-                        >
-                          {item.isActive ? 'Khóa' : 'Mở khóa'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {editingUser && (
-          <div className="modal-overlay">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h3>Chỉnh sửa thông tin</h3>
-                <button
-                  type="button"
-                  className="close-btn"
-                  onClick={() => setEditingUser(null)}
-                  aria-label="Đóng"
-                >
-                  &times;
-                </button>
-              </div>
-
-              {editError && <p className="edit-error">{editError}</p>}
-
-              <form onSubmit={handleUpdateUser} className="edit-form">
-                <label>
-                  Họ và tên
-                  <input
-                    type="text"
-                    value={editForm.fullName}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, fullName: event.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  Mã số
-                  <input
-                    type="text"
-                    value={editForm.userCode}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, userCode: event.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  Email
-                  <input
-                    type="email"
-                    value={editForm.email}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, email: event.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  Mật khẩu mới (để trống nếu không đổi)
-                  <input
-                    type="password"
-                    minLength={6}
-                    autoComplete="new-password"
-                    placeholder="Nhập mật khẩu mới"
-                    value={editForm.password}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, password: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Vai trò
-                  <select
-                    value={editForm.role}
-                    disabled={users.find((item) => item.id === editingUser)?.email === user?.email}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, role: event.target.value })
-                    }
-                  >
-                    <option value="STUDENT">Sinh viên</option>
-                    <option value="LECTURER">Giảng viên</option>
-                    <option value="ADMIN">Admin</option>
-                  </select>
-                </label>
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setEditingUser(null)}
-                  >
-                    Hủy
-                  </button>
-                  <button type="submit" className="btn-primary">
-                    Lưu thay đổi
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
+function AdminBlankPage({ children }) {
+  return <>{children}</>;
 }
+
+
 
 function AdminRooms() {
   const [rooms, setRooms] = useState([]);
@@ -1439,6 +180,25 @@ function AdminRooms() {
     }
   };
 
+  const handleToggleLockRoom = async (room) => {
+    const isLocked = room.status === 'Đã khóa';
+    const nextStatus = isLocked ? 'Hoạt động' : 'Đã khóa';
+    const confirmMsg = isLocked
+      ? `Bạn có chắc muốn mở khóa phòng ${room.name}?`
+      : `Bạn có chắc muốn khóa phòng ${room.name}?`;
+    if (!window.confirm(confirmMsg)) return;
+    try {
+      await api.patch(`/rooms/${room.id}`, { status: nextStatus });
+      await fetchRooms();
+    } catch (requestError) {
+      alert(
+        `Lỗi cập nhật trạng thái phòng: ${
+          requestError.response?.data?.message || requestError.message
+        }`,
+      );
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm('Bạn có chắc muốn xóa phòng này?')) return;
     try {
@@ -1458,106 +218,348 @@ function AdminRooms() {
     navigate('/');
   };
 
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU ADMIN</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li onClick={() => navigate('/admin')}>Quản lý Người dùng</li>
-          <li className="active">Quản lý Phòng học</li>
-          <li onClick={() => navigate('/admin/schedules')}>
-            Thời khóa biểu
-          </li>
-          <li onClick={() => navigate('/admin/incidents')}>
-            Quản lý Sự cố
-          </li>
-          <li onClick={() => navigate('/admin/stats')}>
-            Thống kê Báo cáo
-          </li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
+  const [buildingFilter, setBuildingFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [roomSearch, setRoomSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
 
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>Quản lý Phòng Học</h2>
-          <div className="admin-user-actions">
-            <span>👤 {user?.fullName}</span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
+  const buildingOptions = Array.from(
+    new Set(rooms.map((room) => room.building).filter(Boolean)),
+  );
+  const typeOptions = Array.from(
+    new Set(rooms.map((room) => room.type).filter(Boolean)),
+  );
+
+  const activeRoomsCount = rooms.filter((r) => r.status === 'Hoạt động').length;
+  const maintenanceRoomsCount = rooms.filter((r) => r.status === 'Bảo trì').length;
+  const lockedRoomsCount = rooms.filter(
+    (r) => r.status === 'Đang khóa' || r.status === 'Đã khóa' || r.status === 'Khóa',
+  ).length;
+
+  const visibleRooms = rooms.filter((room) => {
+    const query = roomSearch.trim().toLocaleLowerCase('vi');
+    const matchesQuery =
+      !query ||
+      [room.name, room.building, room.type, room.description, String(room.capacity)]
+        .filter(Boolean)
+        .some((val) => String(val).toLocaleLowerCase('vi').includes(query));
+    const matchesBuilding =
+      buildingFilter === 'ALL' || room.building === buildingFilter;
+    const matchesType = typeFilter === 'ALL' || room.type === typeFilter;
+    const matchesStatus = statusFilter === 'ALL' || room.status === statusFilter;
+    return matchesQuery && matchesBuilding && matchesType && matchesStatus;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(visibleRooms.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedRooms = visibleRooms.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
+  return (
+    <div className="admin-dashboard-layout">
+      <AdminSidebar activePath="/admin/rooms" user={user} />
+
+      <main className="main-content-new">
+        <header className="topbar-new">
+          <div className="topbar-breadcrumb">
+            <span>Hệ thống</span>
+            <span>/</span>
+            <strong>Quản lý phòng</strong>
+          </div>
+          <div className="topbar-actions">
+            <button type="button" className="logout-button" onClick={handleLogout}>
+              ⇥ Đăng xuất
             </button>
           </div>
         </header>
 
-        <section className="admin-card">
-          <div className="room-card-header">
-            <h3>Danh sách phòng</h3>
-            <button className="btn-primary" onClick={() => handleOpenModal()}>
-              + Thêm phòng mới
-            </button>
+        <section className="dashboard-content">
+          <div className="dashboard-title-row">
+            <div>
+              <h1 className="page-title">Quản lý phòng học</h1>
+              <p className="page-subtitle">
+                Thêm, sửa, xóa, quản lý trạng thái, sức chứa và thiết bị phòng học
+              </p>
+            </div>
+            <div className="schedule-actions">
+              <label className="schedule-import-button">
+                Import Excel/CSV
+                <input
+                  type="file"
+                  accept=".xlsx,.csv"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    try {
+                      await api.post('/rooms/import', formData);
+                      await fetchRooms();
+                    } catch (requestError) {
+                      alert(
+                        requestError.response?.data?.message ||
+                          'Không thể import danh sách phòng',
+                      );
+                    }
+                  }}
+                />
+              </label>
+              <button className="btn-primary" onClick={() => handleOpenModal()}>
+                + Thêm phòng mới
+              </button>
+            </div>
           </div>
 
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Tên phòng</th>
-                  <th>Tòa nhà</th>
-                  <th>Sức chứa</th>
-                  <th>Loại phòng</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rooms.map((room) => (
-                  <tr key={room.id}>
-                    <td className="room-name">{room.name}</td>
-                    <td>{room.building || '-'}</td>
-                    <td>{room.capacity} chỗ</td>
-                    <td>{room.type}</td>
-                    <td>
-                      <span
-                        className={`status-badge ${
-                          room.status === 'Hoạt động'
-                            ? 'status-active'
-                            : 'status-locked'
-                        }`}
-                      >
-                        {room.status}
-                      </span>
-                    </td>
-                    <td className="action-cell">
-                      <button
-                        className="edit-button"
-                        onClick={() => handleOpenModal(room)}
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        className="btn-danger room-action-button"
-                        onClick={() => handleDelete(room.id)}
-                      >
-                        Xóa
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {rooms.length === 0 && (
+          <section className="overview-kpi-strip" aria-label="Thống kê phòng học">
+            {(() => {
+              const total = rooms.length;
+              const calcPct = (count) => (total > 0 ? (count / total) * 100 : 0);
+              const fmtPct = (pct) => pct.toFixed(1).replace('.', ',');
+              const items = [
+                {
+                  title: 'Tổng phòng học',
+                  value: total,
+                  detail: 'Tổng số phòng trong hệ thống',
+                  showProgress: false,
+                },
+                {
+                  title: 'Đang hoạt động',
+                  value: activeRoomsCount,
+                  pct: calcPct(activeRoomsCount),
+                  tone: 'is-green',
+                  detail: `Chiếm ${fmtPct(calcPct(activeRoomsCount))}% tổng số`,
+                  showProgress: true,
+                },
+                {
+                  title: 'Đang bảo trì',
+                  value: maintenanceRoomsCount,
+                  pct: calcPct(maintenanceRoomsCount),
+                  tone: 'is-amber',
+                  highlight: maintenanceRoomsCount > 0,
+                  detail: `Chiếm ${fmtPct(calcPct(maintenanceRoomsCount))}% tổng số`,
+                  showProgress: true,
+                },
+                {
+                  title: 'Đang khóa',
+                  value: lockedRoomsCount,
+                  pct: calcPct(lockedRoomsCount),
+                  tone: 'is-red',
+                  detail: `Chiếm ${fmtPct(calcPct(lockedRoomsCount))}% tổng số`,
+                  showProgress: true,
+                },
+              ];
+              return items.map((item) => (
+                <article
+                  className={`overview-kpi-cell ${item.highlight ? 'is-highlight-amber' : ''}`}
+                  key={item.title}
+                >
+                  <p className="overview-kpi-title">{item.title}</p>
+                  <div className="overview-kpi-value-row">
+                    <strong className="overview-kpi-number">{item.value}</strong>
+                  </div>
+                  {item.showProgress && (
+                    <div className="overview-kpi-progress">
+                      <div
+                        className={`overview-kpi-progress-bar ${item.tone}`}
+                        style={{
+                          width: item.pct > 0 ? `${Math.max(item.pct, 2)}%` : '0%',
+                        }}
+                      />
+                    </div>
+                  )}
+                  <span className="overview-kpi-sub">{item.detail}</span>
+                </article>
+              ));
+            })()}
+          </section>
+
+          <FilterBar
+            searchValue={roomSearch}
+            onSearchChange={(val) => {
+              setRoomSearch(val);
+              setCurrentPage(1);
+            }}
+            searchPlaceholder="Tìm mã phòng, thiết bị, sức chứa..."
+            totalCount={visibleRooms.length}
+            unitLabel="phòng"
+            filters={[
+              {
+                key: 'building',
+                label: 'Tòa nhà',
+                value: buildingFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...buildingOptions.map((b) => ({ value: b, label: b })),
+                ],
+                onChange: (val) => {
+                  setBuildingFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+              {
+                key: 'type',
+                label: 'Loại phòng',
+                value: typeFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...typeOptions.map((t) => ({ value: t, label: t })),
+                ],
+                onChange: (val) => {
+                  setTypeFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+              {
+                key: 'status',
+                label: 'Trạng thái',
+                value: statusFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  { value: 'Hoạt động', label: 'Còn trống' },
+                  { value: 'Bảo trì', label: 'Bảo trì' },
+                  { value: 'Đã khóa', label: 'Đã khóa' },
+                ],
+                onChange: (val) => {
+                  setStatusFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+            ]}
+            onClearAll={() => {
+              setBuildingFilter('ALL');
+              setTypeFilter('ALL');
+              setStatusFilter('ALL');
+              setRoomSearch('');
+              setCurrentPage(1);
+            }}
+          />
+
+          <section className="widget-card">
+            <div className="table-scroll">
+              <table className="bookings-table rooms-table">
+                <thead>
                   <tr>
-                    <td colSpan="6" className="empty-table">
-                      Chưa có phòng học nào
-                    </td>
+                    <th>Mã phòng</th>
+                    <th>Tòa / Tầng</th>
+                    <th>Loại phòng</th>
+                    <th>Sức chứa</th>
+                    <th>Thiết bị hiện có</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {paginatedRooms.map((room) => (
+                    <tr key={room.id}>
+                      <td>
+                        <strong>{room.name}</strong>
+                      </td>
+                      <td>{room.building || '—'}</td>
+                      <td>{room.type}</td>
+                      <td>{room.capacity} chỗ</td>
+                      <td>{room.description || 'Chưa cập nhật thiết bị'}</td>
+                      <td>
+                        <span
+                          className={`status-pill ${
+                            room.status === 'Hoạt động'
+                              ? 'green'
+                              : room.status === 'Bảo trì'
+                                ? 'yellow'
+                                : 'red'
+                          }`}
+                        >
+                          {room.status === 'Hoạt động' ? 'Còn trống' : room.status}
+                        </span>
+                      </td>
+                      <td className="action-cell">
+                        <div className="rooms-action-group">
+                          <button
+                            type="button"
+                            className="btn-edit"
+                            onClick={() => handleOpenModal(room)}
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            type="button"
+                            className={`lock-button ${
+                              room.status === 'Đã khóa' ? 'unlock' : 'lock'
+                            }`}
+                            onClick={() => handleToggleLockRoom(room)}
+                          >
+                            {room.status === 'Đã khóa' ? 'Mở' : 'Khóa'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-delete"
+                            onClick={() => handleDelete(room.id)}
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {visibleRooms.length === 0 && (
+                    <tr>
+                      <td colSpan="7" className="empty-table-cell">
+                        Không có phòng học phù hợp.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {visibleRooms.length > 0 && (
+              <div className="pagination-bar">
+                <span className="pagination-info">
+                  Hiển thị {(safePage - 1) * pageSize + 1}–
+                  {Math.min(safePage * pageSize, visibleRooms.length)} trong tổng số{' '}
+                  {visibleRooms.length} phòng
+                </span>
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Trước
+                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                    (page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        className={`pagination-btn ${page === safePage ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={safePage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                  >
+                    Sau
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
         </section>
 
         {isModalOpen && (
@@ -1631,7 +633,7 @@ function AdminRooms() {
                       setForm({ ...form, status: event.target.value })
                     }
                   >
-                    <option value="Hoạt động">Hoạt động</option>
+                    <option value="Hoạt động">Còn trống</option>
                     <option value="Bảo trì">Bảo trì</option>
                     <option value="Đã khóa">Đã khóa</option>
                   </select>
@@ -1684,9 +686,14 @@ function AdminSchedules() {
     roomId: '',
   });
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [search, setSearch] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [importError, setImportError] = useState('');
   const navigate = useNavigate();
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [scheduleResponse, roomResponse] = await Promise.all([
         api.get('/schedules'),
@@ -1694,35 +701,42 @@ function AdminSchedules() {
       ]);
       setSchedules(scheduleResponse.data);
       setRooms(roomResponse.data);
+      setPageError('');
     } catch (requestError) {
-      alert(
-        `Lỗi tải dữ liệu: ${
-          requestError.response?.data?.message || requestError.message
-        }`,
+      setPageError(
+        requestError.response?.data?.message || 'Lỗi tải thời khóa biểu',
       );
       if ([401, 403].includes(requestError.response?.status)) navigate('/');
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
+    let active = true;
     const loadData = async () => {
       try {
         const [scheduleResponse, roomResponse] = await Promise.all([
           api.get('/schedules'),
           api.get('/rooms'),
         ]);
-        setSchedules(scheduleResponse.data);
-        setRooms(roomResponse.data);
+        if (active) {
+          setSchedules(scheduleResponse.data);
+          setRooms(roomResponse.data);
+          setPageError('');
+        }
       } catch (requestError) {
-        alert(
-          `Lỗi tải dữ liệu: ${
-            requestError.response?.data?.message || requestError.message
-          }`,
-        );
-        if ([401, 403].includes(requestError.response?.status)) navigate('/');
+        if (active) {
+          setPageError(
+            requestError.response?.data?.message || 'Lỗi tải thời khóa biểu',
+          );
+          if ([401, 403].includes(requestError.response?.status)) navigate('/');
+        }
       }
     };
-    loadData();
+    void loadData();
+
+  return () => {
+      active = false;
+    };
   }, [navigate]);
 
   const handleOpenModal = (schedule = null) => {
@@ -1736,6 +750,8 @@ function AdminSchedules() {
         startTime: schedule.startTime,
         endTime: schedule.endTime,
         roomId: schedule.roomId,
+        startDate: schedule.startDate ? String(schedule.startDate).slice(0, 10) : '',
+        endDate: schedule.endDate ? String(schedule.endDate).slice(0, 10) : '',
       });
     } else {
       setEditingId(null);
@@ -1746,6 +762,8 @@ function AdminSchedules() {
         startTime: '07:00',
         endTime: '09:00',
         roomId: rooms[0]?.id || '',
+        startDate: '',
+        endDate: '',
       });
     }
     setIsModalOpen(true);
@@ -1783,6 +801,30 @@ function AdminSchedules() {
     }
   };
 
+  const handleImportExcel = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setImportError('');
+    setImportResult(null);
+    setIsImporting(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await api.post('/schedules/import', formData);
+      setImportResult(response.data);
+      await fetchData();
+    } catch (requestError) {
+      setImportError(
+        requestError.response?.data?.message || 'Không thể import file',
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.clear();
     navigate('/');
@@ -1799,111 +841,332 @@ function AdminSchedules() {
       8: 'Chủ nhật',
     })[day] || `Thứ ${day}`;
 
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU ADMIN</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li onClick={() => navigate('/admin')}>Quản lý Người dùng</li>
-          <li onClick={() => navigate('/admin/rooms')}>Quản lý Phòng học</li>
-          <li className="active">Thời khóa biểu</li>
-          <li onClick={() => navigate('/admin/incidents')}>
-            Quản lý Sự cố
-          </li>
-          <li onClick={() => navigate('/admin/stats')}>
-            Thống kê Báo cáo
-          </li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
+  const [buildingFilter, setBuildingFilter] = useState('ALL');
+  const [roomTypeFilter, setRoomTypeFilter] = useState('ALL');
+  const [weekOffset, setWeekOffset] = useState(0);
 
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>Quản lý Thời khóa biểu</h2>
-          <div className="admin-user-actions">
-            <span>👤 {user?.fullName}</span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
+  const getWeekDays = (offset = 0) => {
+    const today = new Date();
+    const day = today.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diffToMonday + offset * 7);
+
+    const dayNames = [
+      'Thứ Hai',
+      'Thứ Ba',
+      'Thứ Tư',
+      'Thứ Năm',
+      'Thứ Sáu',
+      'Thứ Bảy',
+      'Chủ Nhật',
+    ];
+
+    return dayNames.map((name, index) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + index);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return {
+        dayOfWeek: index + 2,
+        name,
+        dateLabel: `${dd}/${mm}`,
+        isoDate: `${yyyy}-${mm}-${dd}`,
+        year: yyyy,
+      };
+    });
+  };
+
+  const weekOptions = [0, 1, 2, 3, 4].map((offset) => {
+    const days = getWeekDays(offset);
+    const prefix = offset === 0 ? 'Tuần hiện tại' : `${offset} tuần tới`;
+    return {
+      offset,
+      label: `${prefix} (${days[0].dateLabel} - ${days[6].dateLabel}/${days[6].year})`,
+    };
+  });
+
+  const weekDays = getWeekDays(weekOffset);
+
+  const buildingOptions = Array.from(
+    new Set(
+      rooms
+        .map((room) => room.building || room.area || room.name?.match(/^[A-Za-z]+/)?.[0])
+        .filter(Boolean),
+    ),
+  );
+
+  const roomTypeOptions = Array.from(
+    new Set(rooms.map((room) => room.type).filter(Boolean)),
+  );
+
+  const visibleSchedules = schedules.filter((schedule) => {
+    const query = search.trim().toLocaleLowerCase('vi');
+    const matchesQuery =
+      !query ||
+      [
+        schedule.subject,
+        schedule.lecturerName,
+        schedule.room?.name,
+        getDayName(schedule.dayOfWeek),
+      ]
+        .filter(Boolean)
+        .some((value) => value.toLocaleLowerCase('vi').includes(query));
+
+    const roomBuilding =
+      schedule.room?.building ||
+      schedule.room?.area ||
+      schedule.room?.name?.match(/^[A-Za-z]+/)?.[0];
+    const matchesBuilding =
+      buildingFilter === 'ALL' || roomBuilding === buildingFilter;
+
+    const matchesType =
+      roomTypeFilter === 'ALL' || schedule.room?.type === roomTypeFilter;
+
+    return matchesQuery && matchesBuilding && matchesType;
+  });
+
+  const timeSlots = [
+    { label: 'Tiết 1-2', time: '07:00 - 08:45', startMin: 7 * 60, endMin: 8 * 60 + 45 },
+    { label: 'Tiết 3-4', time: '09:00 - 10:45', startMin: 9 * 60, endMin: 10 * 60 + 45 },
+    { label: 'Tiết 5-6', time: '11:00 - 12:45', startMin: 11 * 60, endMin: 12 * 60 + 45 },
+    { label: 'Tiết 7-8', time: '13:00 - 14:45', startMin: 13 * 60, endMin: 14 * 60 + 45 },
+    { label: 'Tiết 9-10', time: '15:00 - 16:45', startMin: 15 * 60, endMin: 16 * 60 + 45 },
+  ];
+
+  const parseMinutes = (timeStr) => {
+    if (!timeStr) return 0;
+    const [h, m] = String(timeStr).split(':').map(Number);
+
+  return (h || 0) * 60 + (m || 0);
+  };
+
+  const getSlotSchedules = (day, slot) =>
+    visibleSchedules.filter((schedule) => {
+      if (schedule.dayOfWeek !== day.dayOfWeek) return false;
+      if (schedule.startDate && day.isoDate < String(schedule.startDate).slice(0, 10)) {
+        return false;
+      }
+      if (schedule.endDate && day.isoDate > String(schedule.endDate).slice(0, 10)) {
+        return false;
+      }
+      const start = parseMinutes(schedule.startTime);
+      const end = parseMinutes(schedule.endTime);
+      return start < slot.endMin && end > slot.startMin;
+    });
+
+  return (
+    <div className="admin-dashboard-layout">
+      <AdminSidebar activePath="/admin/schedules" user={user} />
+
+      <main className="main-content-new">
+        <header className="topbar-new">
+          <div className="topbar-breadcrumb">
+            <span>Hệ thống</span>
+            <span>/</span>
+            <strong>Thời khóa biểu</strong>
+          </div>
+          <div className="topbar-actions">
+            <button type="button" className="logout-button" onClick={handleLogout}>
+              ⇥ Đăng xuất
             </button>
           </div>
         </header>
 
-        <section className="admin-card">
-          <div className="room-card-header">
-            <h3>Lịch giảng dạy</h3>
-            <button
-              className="btn-primary"
-              onClick={() => handleOpenModal()}
-              disabled={rooms.length === 0}
-            >
-              {rooms.length === 0 ? 'Chưa có phòng học' : '+ Thêm lịch học'}
-            </button>
+        <section className="dashboard-content schedule-dashboard">
+          <div className="dashboard-title-row">
+            <h1 className="page-title">
+              Quản lý và cập nhật thời khóa biểu giảng đường của giảng viên
+            </h1>
+            <div className="schedule-actions">
+              <label
+                className={`schedule-import-button ${isImporting ? 'is-disabled' : ''}`}
+              >
+                {isImporting ? 'Đang import...' : 'Import Excel / CSV'}
+                <input
+                  type="file"
+                  accept=".xlsx,.csv"
+                  onChange={handleImportExcel}
+                  disabled={isImporting}
+                />
+              </label>
+              <button
+                className="btn-primary"
+                onClick={() => handleOpenModal()}
+                disabled={rooms.length === 0}
+              >
+                {rooms.length === 0 ? 'Chưa có phòng học' : '+ Thêm lịch dạy'}
+              </button>
+            </div>
           </div>
 
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Môn học</th>
-                  <th>Giảng viên</th>
-                  <th>Thứ</th>
-                  <th>Thời gian</th>
-                  <th>Phòng</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.map((schedule) => (
-                  <tr key={schedule.id}>
-                    <td className="room-name">{schedule.subject}</td>
-                    <td>{schedule.lecturerName || '---'}</td>
-                    <td>{getDayName(schedule.dayOfWeek)}</td>
-                    <td>
-                      {schedule.startTime} - {schedule.endTime}
-                    </td>
-                    <td>
-                      <span className="room-label">
-                        {schedule.room?.name || schedule.roomId}
-                      </span>
-                    </td>
-                    <td className="action-cell">
-                      <button
-                        className="edit-button"
-                        onClick={() => handleOpenModal(schedule)}
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        className="btn-danger room-action-button"
-                        onClick={() => handleDelete(schedule.id)}
-                      >
-                        Xóa
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {schedules.length === 0 && (
+          <FilterBar
+            searchValue={search}
+            onSearchChange={(val) => setSearch(val)}
+            searchPlaceholder="Tìm kiếm phòng, giảng viên..."
+            totalCount={visibleSchedules.length}
+            unitLabel="lịch dạy"
+            filters={[
+              {
+                key: 'week',
+                label: 'Tuần',
+                value: weekOffset,
+                defaultValue: 0,
+                hideChip: true,
+                options: weekOptions.map((option) => ({
+                  value: option.offset,
+                  label: option.label,
+                })),
+                onChange: (val) => setWeekOffset(Number(val)),
+              },
+              {
+                key: 'building',
+                label: 'Tòa nhà',
+                value: buildingFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...buildingOptions.map((b) => ({ value: b, label: b })),
+                ],
+                onChange: (val) => setBuildingFilter(val),
+              },
+              {
+                key: 'roomType',
+                label: 'Loại phòng',
+                value: roomTypeFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...roomTypeOptions.map((t) => ({ value: t, label: t })),
+                ],
+                onChange: (val) => setRoomTypeFilter(val),
+              },
+            ]}
+            onClearAll={() => {
+              setBuildingFilter('ALL');
+              setRoomTypeFilter('ALL');
+              setSearch('');
+            }}
+          />
+
+          {pageError && (
+            <div className="schedule-notice schedule-notice-error" role="alert">
+              {pageError}
+              <button type="button" onClick={() => void fetchData()}>
+                Thử lại
+              </button>
+            </div>
+          )}
+          {importError && (
+            <div className="schedule-notice schedule-notice-error" role="alert">
+              {importError}
+            </div>
+          )}
+          {importResult && (
+            <div className="schedule-import-result" role="status">
+              <strong>{importResult.message}</strong>
+              {importResult.errors?.length > 0 && (
+                <ul>
+                  {importResult.errors.map((item) => (
+                    <li key={`${item.row}-${item.message}`}>
+                      Dòng {item.row}: {item.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <section className="widget-card schedule-table-card">
+            <div className="widget-header">
+              <h3>Thời khóa biểu tuần</h3>
+              <span>{visibleSchedules.length} lịch</span>
+            </div>
+
+            <div className="timetable-wrapper">
+              <table className="timetable-grid">
+                <thead>
                   <tr>
-                    <td colSpan="6" className="empty-table">
-                      Chưa có lịch học nào
-                    </td>
+                    <th className="timetable-slot-col">Tiết / Giờ</th>
+                    {weekDays.map((day) => (
+                      <th key={day.dayOfWeek}>
+                        <div>{day.name}</div>
+                        <small>({day.dateLabel})</small>
+                      </th>
+                    ))}
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {timeSlots.map((slot) => (
+                    <tr key={slot.label}>
+                      <td className="timetable-slot-cell">
+                        <strong>{slot.label}</strong>
+                        <span>{slot.time}</span>
+                      </td>
+                      {weekDays.map((day) => {
+                        const cellSchedules = getSlotSchedules(day, slot);
+
+  return (
+                          <td key={`${slot.label}-${day.dayOfWeek}`} className="timetable-cell">
+                            {cellSchedules.length === 0 ? (
+                              <div className="timetable-empty-slot">Trống</div>
+                            ) : (
+                              <div className="timetable-slot-list">
+                                {cellSchedules.map((schedule) => (
+                                  <div
+                                    key={schedule.id}
+                                    className="timetable-slot-card"
+                                    onClick={() => handleOpenModal(schedule)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        handleOpenModal(schedule);
+                                      }
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      className="timetable-card-delete"
+                                      title="Xóa lịch"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDelete(schedule.id);
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                    <strong>
+                                      {schedule.room?.name || '—'} - {schedule.subject}
+                                    </strong>
+                                    <span>
+                                      GV. {schedule.lecturerName || 'Chưa phân công'}
+                                    </span>
+                                    <span className="timetable-status-pill">
+                                      Lịch cố định
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </section>
+      </main>
 
         {isModalOpen && (
           <div className="modal-overlay">
             <div className="modal-content">
               <div className="modal-header">
-                <h3>{editingId ? 'Sửa lịch học' : 'Thêm lịch học mới'}</h3>
+                <h3>{editingId ? 'Sửa lịch dạy' : 'Thêm lịch dạy mới'}</h3>
                 <button
                   type="button"
                   className="close-btn"
@@ -1977,6 +1240,29 @@ function AdminSchedules() {
                 </label>
                 <div className="time-fields">
                   <label>
+                    Ngày bắt đầu dạy
+                    <input
+                      type="date"
+                      value={form.startDate || ''}
+                      onChange={(event) =>
+                        setForm({ ...form, startDate: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Ngày kết thúc môn dạy
+                    <input
+                      type="date"
+                      value={form.endDate || ''}
+                      min={form.startDate || undefined}
+                      onChange={(event) =>
+                        setForm({ ...form, endDate: event.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                <div className="time-fields">
+                  <label>
                     Giờ bắt đầu
                     <input
                       type="time"
@@ -2015,340 +1301,552 @@ function AdminSchedules() {
             </div>
           </div>
         )}
-      </main>
     </div>
   );
 }
 
-function AdminIncidents() {
-  const [incidents, setIncidents] = useState([]);
-  const [error, setError] = useState('');
+function AdminBookings() {
+  const [bookings, setBookings] = useState([]);
   const [user] = useState(() =>
     JSON.parse(localStorage.getItem('user') || 'null'),
   );
+  const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [buildingFilter, setBuildingFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rejectingBooking, setRejectingBooking] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectSubmitting, setRejectSubmitting] = useState(false);
+  const [bookingsError, setBookingsError] = useState('');
+  const pageSize = 8;
   const navigate = useNavigate();
 
-  const fetchIncidents = async () => {
+  const fetchBookings = useCallback(async () => {
     try {
-      const response = await api.get('/incidents');
-      setIncidents(response.data);
+      setBookingsError('');
+      const response = await api.get('/bookings/all');
+      setBookings(response.data || []);
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || 'Lỗi tải danh sách sự cố',
+      if ([401, 403].includes(requestError.response?.status)) {
+        navigate('/');
+        return;
+      }
+      setBookingsError(
+        requestError.response?.data?.message ||
+          'Không thể tải danh sách lượt đặt phòng. Vui lòng thử lại.',
       );
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
     void api
-      .get('/incidents')
+      .get('/bookings/all')
       .then((response) => {
-        if (isMounted) {
-          setIncidents(response.data);
+        if (active) {
+          setBookings(response.data || []);
+          setBookingsError('');
         }
       })
       .catch((requestError) => {
-        if (isMounted) {
-          setError(
-            requestError.response?.data?.message ||
-              'Lỗi tải danh sách sự cố',
-          );
+        if (!active) return;
+        if ([401, 403].includes(requestError.response?.status)) {
+          navigate('/');
+          return;
         }
+        setBookingsError(
+          requestError.response?.data?.message ||
+            'Không thể tải danh sách lượt đặt phòng. Vui lòng thử lại.',
+        );
       });
-
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, []);
-
-  const handleUpdateStatus = async (id, status) => {
-    try {
-      await api.patch(`/incidents/${id}/status`, { status });
-      await fetchIncidents();
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || 'Lỗi cập nhật trạng thái',
-      );
-    }
-  };
+  }, [navigate]);
 
   const handleLogout = () => {
     localStorage.clear();
     navigate('/');
   };
 
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU ADMIN</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li onClick={() => navigate('/admin')}>Quản lý Người dùng</li>
-          <li onClick={() => navigate('/admin/rooms')}>Quản lý Phòng học</li>
-          <li onClick={() => navigate('/admin/schedules')}>
-            Thời khóa biểu
-          </li>
-          <li className="active">Quản lý Sự cố</li>
-          <li onClick={() => navigate('/admin/stats')}>
-            Thống kê Báo cáo
-          </li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
-
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>Danh sách Báo cáo Sự cố</h2>
-          <div className="admin-user-actions">
-            <span>👤 {user?.fullName}</span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
-
-        {error && <div className="booking-alert booking-alert-error">{error}</div>}
-
-        <section className="admin-card">
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Phòng</th>
-                  <th>Người báo cáo</th>
-                  <th>Tiêu đề / Mô tả</th>
-                  <th>Hình ảnh</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {incidents.map((incident) => (
-                  <tr key={incident.id}>
-                    <td className="room-name">
-                      {incident.room?.name || incident.roomId}
-                    </td>
-                    <td>{incident.user?.fullName || '-'}</td>
-                    <td>
-                      <strong>{incident.title}</strong>
-                      <br />
-                      <small className="incident-description">
-                        {incident.description}
-                      </small>
-                    </td>
-                    <td>
-                      {incident.imageUrl ? (
-                        <a
-                          href={`http://localhost:3000${incident.imageUrl}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <img
-                            src={`http://localhost:3000${incident.imageUrl}`}
-                            alt={`Ảnh sự cố ${incident.title}`}
-                            className="incident-image"
-                          />
-                        </a>
-                      ) : (
-                        'Không có'
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        value={incident.status}
-                        onChange={(event) =>
-                          handleUpdateStatus(incident.id, event.target.value)
-                        }
-                      >
-                        <option value="Mới">Mới</option>
-                        <option value="Đã tiếp nhận">Đã tiếp nhận</option>
-                        <option value="Đang xử lý">Đang xử lý</option>
-                        <option value="Đã xử lý">Đã xử lý</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-                {incidents.length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="empty-table">
-                      Chưa có báo cáo sự cố nào.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </div>
-  );
-}
-
-function AdminStats() {
-  const [stats, setStats] = useState(null);
-  const [error, setError] = useState('');
-  const [user] = useState(() =>
-    JSON.parse(localStorage.getItem('user') || 'null'),
-  );
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    let isMounted = true;
-    void api
-      .get('/statistics')
-      .then((response) => {
-        if (isMounted) {
-          setStats(response.data);
-        }
-      })
-      .catch((requestError) => {
-        if (isMounted) {
-          setError(
-            requestError.response?.data?.message ||
-              'Không thể tải dữ liệu thống kê',
-          );
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate('/');
+  const handleCancelBooking = (booking) => {
+    setRejectingBooking(booking);
+    setRejectReason('');
   };
 
-  if (!stats) {
-    return (
-      <div className="stats-loading">
-        {error || 'Đang tải dữ liệu thống kê...'}
-      </div>
-    );
-  }
+  const handleConfirmReject = async (event) => {
+    event.preventDefault();
+    if (!rejectingBooking) return;
+    setRejectSubmitting(true);
+    try {
+      await api.patch(`/bookings/${rejectingBooking.id}/admin-cancel`, {
+        reason: rejectReason.trim(),
+      });
+      setRejectingBooking(null);
+      setRejectReason('');
+      await fetchBookings();
+    } catch (requestError) {
+      alert(
+        requestError.response?.data?.message || 'Không thể hủy duyệt lượt đặt',
+      );
+    } finally {
+      setRejectSubmitting(false);
+    }
+  };
 
-  const cards = [
-    {
-      value: stats.totalBookings,
-      label: 'Tổng lượt đặt phòng',
-      color: '#3b82f6',
-    },
-    {
-      value: stats.noShowBookings,
-      label: 'Lượt bùng (No-show)',
-      color: '#ef4444',
-    },
-    {
-      value: stats.totalIncidents,
-      label: 'Tổng sự cố báo cáo',
-      color: '#10b981',
-    },
-    {
-      value: stats.pendingIncidents,
-      label: 'Sự cố chưa xử lý',
-      color: '#f59e0b',
-    },
-  ];
+  const handleApproveBooking = async (id) => {
+    try {
+      await api.patch(`/bookings/${id}/approve`);
+      await fetchBookings();
+    } catch (requestError) {
+      alert(requestError.response?.data?.message || 'Không thể duyệt phòng');
+    }
+  };
+
+  const buildingOptions = Array.from(
+    new Set(bookings.map((b) => b.room?.building).filter(Boolean)),
+  );
+
+  const visibleBookings = bookings.filter((b) => {
+    const query = search.trim().toLocaleLowerCase('vi');
+    const code =
+      b.user?.userCode ||
+      b.user?.studentCode ||
+      b.user?.code ||
+      b.user?.username ||
+      '';
+    const matchesQuery =
+      !query ||
+      [code, b.user?.fullName, b.room?.name, b.purpose]
+        .filter(Boolean)
+        .some((val) => String(val).toLocaleLowerCase('vi').includes(query));
+    const matchesDate =
+      !dateFilter || String(b.date).slice(0, 10) === dateFilter;
+    const matchesBuilding =
+      buildingFilter === 'ALL' || b.room?.building === buildingFilter;
+    const matchesStatus = statusFilter === 'ALL' || b.status === statusFilter;
+    return matchesQuery && matchesDate && matchesBuilding && matchesStatus;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(visibleBookings.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedBookings = visibleBookings.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
+  const pendingCount = bookings.filter((b) => b.status === 'Chờ duyệt').length;
+  const completedCount = bookings.filter(
+    (b) => b.status === 'Hoàn thành' || b.status === 'Kết thúc sớm',
+  ).length;
+  const activeCount = bookings.filter((b) => b.status === 'Đang sử dụng').length;
+
+  const handleExportExcel = () => {
+    const headers = [
+      'Mã SV/GV',
+      'Phòng',
+      'Người đặt',
+      'Ngày đặt',
+      'Thời gian',
+      'Mục đích',
+      'Trạng thái',
+    ];
+    const rows = visibleBookings.map((b) => [
+      b.user?.userCode ||
+        b.user?.studentCode ||
+        b.user?.code ||
+        b.user?.username ||
+        '—',
+      b.room?.name || '—',
+      b.user?.fullName || '—',
+      String(b.date || '').slice(0, 10),
+      `${String(b.startTime || '').slice(0, 5)} - ${String(b.endTime || '').slice(0, 5)}`,
+      b.purpose || '—',
+      b.status || '—',
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'luot-dat-phong.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const getStatusClass = (status) => {
+    if (status === 'Đang sử dụng') return 'blue';
+    if (status === 'Chờ duyệt') return 'yellow';
+    if (status === 'Đã đặt') return 'green';
+    if (status === 'Hoàn thành' || status === 'Kết thúc sớm') return 'green';
+    if (status === 'Đã hủy' || status === 'Tự hủy - No-show' || status === 'Không được duyệt') return 'red';
+    return 'gray';
+  };
 
   return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="sidebar-logo">
-          <img src="/logo.png" alt="Logo" />
-          <h3>QNU ADMIN</h3>
-        </div>
-        <ul className="sidebar-menu">
-          <li onClick={() => navigate('/admin')}>Quản lý Người dùng</li>
-          <li onClick={() => navigate('/admin/rooms')}>Quản lý Phòng học</li>
-          <li onClick={() => navigate('/admin/schedules')}>
-            Thời khóa biểu
-          </li>
-          <li onClick={() => navigate('/admin/incidents')}>
-            Quản lý Sự cố
-          </li>
-          <li className="active">Thống kê Báo cáo</li>
-          <li onClick={handleLogout} className="sidebar-logout">
-            Đăng xuất
-          </li>
-        </ul>
-      </aside>
+    <div className="admin-dashboard-layout">
+      <AdminSidebar activePath="/admin/bookings" user={user} />
 
-      <main className="admin-main-content">
-        <header className="admin-main-header">
-          <h2>Tổng quan Hệ thống</h2>
-          <div className="admin-user-actions">
-            <span>👤 {user?.fullName}</span>
-            <button className="btn-danger" onClick={handleLogout}>
-              Đăng xuất
+      <main className="main-content-new">
+        <header className="topbar-new">
+          <div className="topbar-breadcrumb">
+            <span>Hệ thống</span>
+            <span>/</span>
+            <strong>Lượt đặt phòng</strong>
+          </div>
+          <div className="topbar-actions">
+            <button type="button" className="logout-button" onClick={handleLogout}>
+              ⇥ Đăng xuất
             </button>
           </div>
         </header>
 
-        {error && (
-          <div className="booking-alert booking-alert-error">{error}</div>
-        )}
-
-        <section className="stats-grid">
-          {cards.map((card) => (
-            <div
-              className="stats-card"
-              style={{ borderTopColor: card.color }}
-              key={card.label}
-            >
-              <h1 style={{ color: card.color }}>{card.value}</h1>
-              <p>{card.label}</p>
+        <section className="dashboard-content">
+          <div className="dashboard-title-row">
+            <h1 className="page-title">Quản lý lượt đặt phòng</h1>
+            <div className="schedule-actions">
+              <button
+                type="button"
+                className="schedule-filter-reset"
+                onClick={handleExportExcel}
+              >
+                Xuất Excel
+              </button>
             </div>
-          ))}
-        </section>
-
-        <section className="admin-card">
-          <h3>Top 5 Phòng được sử dụng nhiều nhất</h3>
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Tên Phòng</th>
-                  <th>Số lượt đặt</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stats.topRooms.map((room, index) => (
-                  <tr key={`${room.roomName}-${index}`}>
-                    <td
-                      className={
-                        index === 0 ? 'stats-first-place' : 'stats-rank'
-                      }
-                    >
-                      #{index + 1}
-                    </td>
-                    <td className="room-name">{room.roomName}</td>
-                    <td>{room.bookingCount} lượt</td>
-                  </tr>
-                ))}
-                {stats.topRooms.length === 0 && (
-                  <tr>
-                    <td colSpan="3" className="empty-table">
-                      Chưa có dữ liệu
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
           </div>
+
+          {bookingsError && (
+            <div className="overview-alert" role="alert">
+              <span>{bookingsError}</span>
+              <button type="button" onClick={() => void fetchBookings()}>
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          <section className="overview-kpi-strip" aria-label="Thống kê lượt đặt phòng">
+            {(() => {
+              const total = bookings.length;
+              const calcPct = (count) => (total > 0 ? (count / total) * 100 : 0);
+              const fmtPct = (pct) => pct.toFixed(1).replace('.', ',');
+              const items = [
+                {
+                  title: 'Tổng lượt đặt',
+                  value: total,
+                  detail: 'Tất cả trạng thái',
+                  showProgress: false,
+                },
+                {
+                  title: 'Chờ duyệt',
+                  value: pendingCount,
+                  pct: calcPct(pendingCount),
+                  tone: 'is-amber',
+                  detail: `Chiếm ${fmtPct(calcPct(pendingCount))}% tổng số`,
+                  showProgress: true,
+                },
+                {
+                  title: 'Đã hoàn thành',
+                  value: completedCount,
+                  pct: calcPct(completedCount),
+                  tone: 'is-green',
+                  detail: `Chiếm ${fmtPct(calcPct(completedCount))}% tổng số`,
+                  showProgress: true,
+                },
+                {
+                  title: 'Đang sử dụng',
+                  value: activeCount,
+                  pct: calcPct(activeCount),
+                  tone: 'is-blue',
+                  detail: `Chiếm ${fmtPct(calcPct(activeCount))}% tổng số`,
+                  showProgress: true,
+                },
+              ];
+              return items.map((item) => (
+                <article className="overview-kpi-cell" key={item.title}>
+                  <p className="overview-kpi-title">{item.title}</p>
+                  <div className="overview-kpi-value-row">
+                    <strong className="overview-kpi-number">{item.value}</strong>
+                  </div>
+                  {item.showProgress && (
+                    <div className="overview-kpi-progress">
+                      <div
+                        className={`overview-kpi-progress-bar ${item.tone}`}
+                        style={{
+                          width: item.pct > 0 ? `${Math.max(item.pct, 2)}%` : '0%',
+                        }}
+                      />
+                    </div>
+                  )}
+                  <span className="overview-kpi-sub">{item.detail}</span>
+                </article>
+              ));
+            })()}
+          </section>
+
+          <FilterBar
+            searchValue={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setCurrentPage(1);
+            }}
+            searchPlaceholder="Tìm mã SV/GV, người đặt, phòng..."
+            totalCount={visibleBookings.length}
+            unitLabel="lượt đặt"
+            filters={[
+              {
+                key: 'date',
+                type: 'date',
+                label: 'Ngày đặt',
+                value: dateFilter,
+                onChange: (val) => {
+                  setDateFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+              {
+                key: 'building',
+                label: 'Tòa nhà',
+                value: buildingFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...buildingOptions.map((b) => ({ value: b, label: b })),
+                ],
+                onChange: (val) => {
+                  setBuildingFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+              {
+                key: 'status',
+                label: 'Trạng thái',
+                value: statusFilter,
+                defaultValue: 'ALL',
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  { value: 'Đang sử dụng', label: 'Đang sử dụng' },
+                  { value: 'Chờ duyệt', label: 'Chờ duyệt' },
+                  { value: 'Đã đặt', label: 'Đã đặt' },
+                  { value: 'Hoàn thành', label: 'Hoàn thành' },
+                  { value: 'Kết thúc sớm', label: 'Kết thúc sớm' },
+                  { value: 'Tự hủy - No-show', label: 'Tự hủy - No-show' },
+                  { value: 'Không được duyệt', label: 'Không được duyệt' },
+                  { value: 'Đã hủy', label: 'Đã hủy' },
+                ],
+                onChange: (val) => {
+                  setStatusFilter(val);
+                  setCurrentPage(1);
+                },
+              },
+            ]}
+            onClearAll={() => {
+              setSearch('');
+              setDateFilter('');
+              setBuildingFilter('ALL');
+              setStatusFilter('ALL');
+              setCurrentPage(1);
+            }}
+          />
+
+          <section className="widget-card">
+            <div className="widget-header">
+              <h3>Danh sách lượt đặt phòng</h3>
+              <span>{visibleBookings.length} lượt đặt</span>
+            </div>
+            <div className="table-scroll">
+              <table className="bookings-table">
+                <thead>
+                  <tr>
+                    <th>MÃ SINH VIÊN / GIẢNG VIÊN</th>
+                    <th>PHÒNG</th>
+                    <th>NGƯỜI ĐẶT</th>
+                    <th>NGÀY ĐẶT</th>
+                    <th>THỜI GIAN</th>
+                    <th>MỤC ĐÍCH</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>DUYỆT</th>
+                    <th>THAO TÁC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedBookings.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        <strong>
+                          {b.user?.userCode ||
+                            b.user?.studentCode ||
+                            b.user?.code ||
+                            b.user?.username ||
+                            '—'}
+                        </strong>
+                      </td>
+                      <td>{b.room?.name || '—'}</td>
+                      <td>{b.user?.fullName || '—'}</td>
+                      <td>{String(b.date || '').slice(0, 10)}</td>
+                      <td>
+                        {String(b.startTime || '').slice(0, 5)} –{' '}
+                        {String(b.endTime || '').slice(0, 5)}
+                      </td>
+                      <td>{b.purpose || '—'}</td>
+                      <td>
+                        <span className={`status-pill ${getStatusClass(b.status)}`}>
+                          {b.status}
+                        </span>
+                      </td>
+                      <td>
+                        {b.status === 'Chờ duyệt' ? (
+                          <button
+                            type="button"
+                            className="btn-primary booking-approve-btn"
+                            onClick={() => handleApproveBooking(b.id)}
+                          >
+                            Duyệt phòng
+                          </button>
+                        ) : b.status === 'Đã đặt' ||
+                          b.status === 'Đang sử dụng' ||
+                          b.status === 'Hoàn thành' ||
+                          b.status === 'Kết thúc sớm' ? (
+                          <span className="status-pill green">Đã duyệt</span>
+                        ) : b.status === 'Không được duyệt' ? (
+                          <span className="status-pill red">Không được duyệt</span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="action-cell">
+                        {(b.status === 'Chờ duyệt' ||
+                          b.status === 'Đã đặt' ||
+                          b.status === 'Đang sử dụng') && (
+                          <button
+                            type="button"
+                            className="btn-delete"
+                            onClick={() => handleCancelBooking(b)}
+                          >
+                            Hủy duyệt
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {visibleBookings.length === 0 && (
+                    <tr>
+                      <td colSpan="9" className="empty-table-cell">
+                        Chưa có lượt đặt phòng phù hợp.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {visibleBookings.length > 0 && (
+              <div className="pagination-bar">
+                <span className="pagination-info">
+                  Hiển thị {(safePage - 1) * pageSize + 1}–
+                  {Math.min(safePage * pageSize, visibleBookings.length)} trong{' '}
+                  {visibleBookings.length} lượt đặt
+                </span>
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Trước
+                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                    (page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        className={`pagination-btn ${page === safePage ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={safePage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                  >
+                    Sau
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
         </section>
       </main>
+
+      {rejectingBooking && (
+        <div
+          className="modal-overlay"
+          onClick={() => setRejectingBooking(null)}
+        >
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Hủy duyệt yêu cầu đặt phòng</h3>
+              <button
+                type="button"
+                className="close-btn"
+                onClick={() => setRejectingBooking(null)}
+                aria-label="Đóng"
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleConfirmReject} className="edit-form">
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 4 }}>
+                <strong>Phòng:</strong> {rejectingBooking.room?.name || '—'} •{' '}
+                <strong>Người đặt:</strong>{' '}
+                {rejectingBooking.user?.fullName || '—'} (
+                {String(rejectingBooking.date || '').slice(0, 10)})
+              </div>
+              <label>
+                Lý do hủy duyệt
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Nhập lý do không duyệt phòng (ví dụ: Phòng đang bảo trì, trùng lịch khoa...)"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                />
+              </label>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setRejectingBooking(null)}
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  className="btn-danger"
+                  disabled={rejectSubmitting}
+                >
+                  {rejectSubmitting ? 'Đang xử lý...' : 'Xác nhận hủy duyệt'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function App() {
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
@@ -2359,7 +1857,17 @@ function App() {
           path="/admin"
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminDashboard />
+              <Navigate to="/admin/stats" replace />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminBlankPage>
+                <AdminUsers />
+              </AdminBlankPage>
             </ProtectedRoute>
           }
         />
@@ -2367,7 +1875,9 @@ function App() {
           path="/admin/rooms"
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminRooms />
+              <AdminBlankPage>
+                <AdminRooms />
+              </AdminBlankPage>
             </ProtectedRoute>
           }
         />
@@ -2380,10 +1890,36 @@ function App() {
           }
         />
         <Route
+          path="/admin/bookings"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminBookings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/incidents"
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminIncidents />
+              <AdminBlankPage>
+                <AdminIncidents />
+              </AdminBlankPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/analytics"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminAnalytics />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/settings"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminSettings />
             </ProtectedRoute>
           }
         />
@@ -2391,15 +1927,41 @@ function App() {
           path="/admin/stats"
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminStats />
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
-        <Route path="/student" element={<StudentDashboard />} />
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRoles={['STUDENT', 'LECTURER', 'ADMIN']}>
+              <StudentDashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
+      <RouteTitleSync />
+      <ChatboxWidget />
     </BrowserRouter>
+    </ErrorBoundary>
   );
+}
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) {
+      document.title = 'QNU RoomFinder — Quản trị hệ thống';
+    } else if (pathname.startsWith('/student')) {
+      document.title = 'QNU RoomFinder — Đặt phòng học';
+    } else {
+      document.title = 'QNU RoomFinder — Hệ thống tìm kiếm & đặt phòng học';
+    }
+  }, [pathname]);
+
+  return null;
 }
 
 export default App;
