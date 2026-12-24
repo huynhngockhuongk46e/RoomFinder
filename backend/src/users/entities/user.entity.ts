@@ -27,6 +27,27 @@ export class User {
   @Column({ nullable: true })
   phone: string;
 
+  @Column({ name: 'class_name', type: 'varchar', length: 100, nullable: true })
+  className: string | null;
+
+  @Column({ type: 'varchar', length: 150, nullable: true })
+  faculty: string | null;
+
+  @Column({ type: 'varchar', length: 150, nullable: true })
+  major: string | null;
+
+  @Column({ name: 'birth_date', type: 'varchar', length: 30, nullable: true })
+  birthDate: string | null;
+
+  @Column({ name: 'notify_before_15', default: true })
+  notifyBefore15: boolean;
+
+  @Column({ name: 'notify_email_result', default: true })
+  notifyEmailResult: boolean;
+
+  @Column({ name: 'notify_incident_update', default: false })
+  notifyIncidentUpdate: boolean;
+
   @Column({ type: 'enum', enum: Role, default: Role.STUDENT })
   role: Role;
 
@@ -41,6 +62,9 @@ export class User {
 
   @Column({ name: 'locked_until', type: 'datetime', nullable: true })
   lockedUntil: Date | null;
+
+  @Column({ name: 'booking_locked_until', type: 'datetime', nullable: true })
+  bookingLockedUntil: Date | null;
 
   @Column({
     type: 'varchar',

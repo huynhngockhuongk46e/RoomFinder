@@ -1,4 +1,12 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 import { Role } from '../../common/enums/role.enum.js';
 
 export class RegisterDto {
@@ -9,6 +17,10 @@ export class RegisterDto {
   userCode: string;
 
   @IsEmail({}, { message: 'Email không hợp lệ' })
+  @Matches(/^[^@\s]+@(st\.)?qnu\.edu\.vn$/i, {
+    message:
+      'Chỉ chấp nhận email trường: Sinh viên (@st.qnu.edu.vn) hoặc Giảng viên (@qnu.edu.vn)',
+  })
   email: string;
 
   @MinLength(6, { message: 'Mật khẩu phải từ 6 ký tự' })
@@ -17,6 +29,16 @@ export class RegisterDto {
   @IsOptional()
   phone?: string;
 
-  @IsEnum(Role, { message: 'Loại tài khoản không hợp lệ' })
+  @IsIn([Role.STUDENT, Role.LECTURER], {
+    message: 'Chỉ được đăng ký tài khoản Sinh viên hoặc Giảng viên',
+  })
   role: Role;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Thiếu phiên xác thực Captcha' })
+  captchaToken: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Vui lòng nhập mã xác thực Captcha' })
+  captchaCode: string;
 }

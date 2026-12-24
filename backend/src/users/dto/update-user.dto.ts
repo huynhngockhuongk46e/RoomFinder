@@ -37,4 +37,32 @@ export class UpdateUserDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsString()
+  className?: string;
+
+  @IsOptional()
+  @IsString()
+  faculty?: string;
+
+  @IsOptional()
+  @IsString()
+  major?: string;
+
+  @IsOptional()
+  @IsString()
+  birthDate?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyBefore15?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyEmailResult?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyIncidentUpdate?: boolean;
 }
