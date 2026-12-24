@@ -1,0 +1,438 @@
+.room-rec-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 23 42 / 48%);
+  backdrop-filter: blur(4px);
+  animation: roomRecFadeIn 180ms ease-out;
+}
+
+.room-rec-card {
+  position: relative;
+  width: min(100%, 520px);
+  overflow: hidden;
+  border: 2px solid rgb(191 219 254 / 75%);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 26px 64px rgb(15 23 42 / 28%);
+  font-family: 'Be Vietnam Pro', 'Roboto', sans-serif;
+  animation: roomRecSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Vibrant Blue Header */
+.room-rec-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 20px 36px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% 18%, rgb(96 165 250 / 45%), transparent 46%),
+    radial-gradient(circle at 20% 85%, rgb(56 189 248 / 32%), transparent 48%),
+    linear-gradient(135deg, #0b3aa4 0%, #0d4ed8 52%, #2563eb 100%);
+  color: #fff;
+}
+
+.room-rec-header::after {
+  position: absolute;
+  right: -40px;
+  bottom: -24px;
+  width: 240px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgb(147 197 253 / 18%);
+  pointer-events: none;
+  content: '';
+}
+
+.room-rec-header-left {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.room-rec-mascot-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border: 2.5px solid rgb(255 255 255 / 72%);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 26%);
+}
+
+.room-rec-mascot-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.room-rec-bulb-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid #1d4ed8;
+  border-radius: 50%;
+  background: #fff;
+  color: #f59e0b;
+  box-shadow: 0 4px 10px rgb(15 23 42 / 18%);
+}
+
+.room-rec-header-copy {
+  min-width: 0;
+}
+
+.room-rec-title {
+  margin: 0;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.room-rec-subtitle {
+  margin-top: 4px;
+  color: #e0edff;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.room-rec-swoosh {
+  display: block;
+  width: 120px;
+  height: 6px;
+  margin-top: 5px;
+}
+
+.room-rec-close {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1.5px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.room-rec-close:hover {
+  background: rgb(255 255 255 / 28%);
+  transform: scale(1.06);
+}
+
+/* White Overlapping Content Sheet */
+.room-rec-sheet {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 14px;
+  margin-top: -18px;
+  padding: 20px 22px 22px;
+  border-radius: 22px 22px 0 0;
+  background: #fff;
+}
+
+/* Row 1: Reason */
+.room-rec-reason-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.room-rec-calendar-circle {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+
+.room-rec-reason {
+  margin: 0;
+  color: #0f1f4d;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.room-rec-room-inline {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.room-rec-count-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e0ecff;
+  color: #1d4ed8;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* Row 2: Room Highlight Card */
+.room-rec-highlight {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1.5px solid #dbe4f3;
+  border-radius: 16px;
+  background: #fbfdff;
+}
+
+.room-rec-room-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.room-rec-room-name {
+  color: #0f1f4d;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.room-rec-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.room-rec-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.room-rec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #0f1f4d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.room-rec-chip svg {
+  color: #1d4ed8;
+}
+
+.room-rec-availability {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.room-rec-clock-icon {
+  flex: 0 0 22px;
+  margin-top: 2px;
+  color: #1d4ed8;
+}
+
+.room-rec-time-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #e0ecff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+/* Row 3: Question Strip */
+.room-rec-question-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #edf4ff;
+}
+
+.room-rec-question-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f1f4d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room-rec-info-dot {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* Row 4: Action Buttons */
+.room-rec-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.room-rec-dismiss-btn {
+  display: inline-flex;
+  height: 46px;
+  min-width: 142px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  color: #0f1f4d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.room-rec-dismiss-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.room-rec-book-btn {
+  display: inline-flex;
+  height: 46px;
+  min-width: 215px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1d4ed8, #0b3ec4);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(29 78 216 / 32%);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.room-rec-book-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgb(29 78 216 / 42%);
+}
+
+/* Highlighted recommended room inside booking list */
+.student-room-item.is-recommended {
+  border-color: #3b82f6;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  box-shadow: 0 6px 18px rgb(37 99 235 / 10%);
+}
+
+.student-room-rec-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+@keyframes roomRecFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes roomRecSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 540px) {
+  .room-rec-header {
+    padding: 16px 16px 32px;
+  }
+
+  .room-rec-mascot-wrap {
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
+  }
+
+  .room-rec-title {
+    font-size: 18px;
+  }
+
+  .room-rec-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .room-rec-dismiss-btn,
+  .room-rec-book-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
