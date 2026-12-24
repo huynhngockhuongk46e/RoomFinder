@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -12,7 +12,7 @@ export class StatisticsController {
   constructor(private readonly statisticsService: StatisticsService) {}
 
   @Get()
-  getOverview() {
-    return this.statisticsService.getOverview();
+  getOverview(@Query('timeFilter') timeFilter = 'all') {
+    return this.statisticsService.getOverview(timeFilter);
   }
 }

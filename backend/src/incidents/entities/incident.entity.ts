@@ -14,6 +14,7 @@ export enum IncidentStatus {
   RECEIVED = 'Đã tiếp nhận',
   PROCESSING = 'Đang xử lý',
   RESOLVED = 'Đã xử lý',
+  CLOSED = 'Đã đóng',
 }
 
 @Entity('incidents')
@@ -26,6 +27,15 @@ export class Incident {
 
   @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  category: string | null;
+
+  @Column({ type: 'varchar', length: 50, default: 'Nhẹ' })
+  severity: string;
+
+  @Column({ name: 'admin_note', type: 'text', nullable: true })
+  adminNote: string | null;
 
   @Column({ name: 'image_url', type: 'varchar', length: 255, nullable: true })
   imageUrl: string | null;

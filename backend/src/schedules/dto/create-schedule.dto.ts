@@ -33,4 +33,12 @@ export class CreateScheduleDto {
   @IsNotEmpty()
   @IsString()
   roomId: string;
+
+  @IsOptional()
+  @IsString()
+  startDate?: string;
+
+  @IsOptional()
+  @IsString()
+  endDate?: string;
 }

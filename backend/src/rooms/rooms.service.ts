@@ -8,11 +8,14 @@ import { Repository } from 'typeorm';
 import { CreateRoomDto } from './dto/create-room.dto.js';
 import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { Room } from './entities/room.entity.js';
+import { Booking, BookingStatus } from '../bookings/entities/booking.entity.js';
 
 @Injectable()
 export class RoomsService {
   constructor(
     @InjectRepository(Room) private readonly repo: Repository<Room>,
+    @InjectRepository(Booking)
+    private readonly bookingRepo: Repository<Booking>,
   ) {}
 
   async create(dto: CreateRoomDto) {
@@ -23,8 +26,43 @@ export class RoomsService {
     return this.repo.save(this.repo.create(dto));
   }
 
-  findAll() {
-    return this.repo.find({ order: { name: 'ASC' } });
+  async findAll() {
+    const rooms = await this.repo.find({ order: { name: 'ASC' } });
+    const now = new Date();
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+    const currentTime = [
+      now.getHours(),
+      now.getMinutes(),
+      now.getSeconds(),
+    ]
+      .map((value) => String(value).padStart(2, '0'))
+      .join(':');
+    const currentBookings = await this.bookingRepo
+      .createQueryBuilder('booking')
+      .where('booking.date = :date', { date: today })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: [
+          BookingStatus.PENDING_APPROVAL,
+          BookingStatus.CONFIRMED,
+          BookingStatus.ACTIVE,
+        ],
+      })
+      .andWhere('booking.startTime <= :currentTime', { currentTime })
+      .andWhere('booking.endTime > :currentTime', { currentTime })
+      .getMany();
+    const busyRoomIds = new Set(
+      currentBookings.map((booking) => booking.roomId),
+    );
+
+    return rooms.map((room) =>
+      Object.assign({}, room, {
+        currentStatus: busyRoomIds.has(room.id) ? 'Đã đặt' : 'Còn trống',
+      }),
+    );
   }
 
   async findOne(id: string) {

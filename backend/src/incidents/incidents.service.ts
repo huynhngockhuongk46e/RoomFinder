@@ -20,6 +20,8 @@ export class IncidentsService {
       title: data.title,
       description: data.description,
       roomId: data.roomId,
+      category: data.category ?? null,
+      severity: data.severity ?? 'Nhẹ',
       userId,
       imageUrl,
     });
@@ -33,13 +35,24 @@ export class IncidentsService {
     });
   }
 
-  async updateStatus(id: string, status: IncidentStatus) {
+  findByUser(userId: string) {
+    return this.incidentRepo.find({
+      where: { userId },
+      relations: { room: true },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async updateStatus(id: string, status: IncidentStatus, adminNote?: string) {
     const incident = await this.incidentRepo.findOne({ where: { id } });
     if (!incident) {
       throw new NotFoundException('Không tìm thấy báo cáo');
     }
 
     incident.status = status;
+    if (adminNote !== undefined) {
+      incident.adminNote = adminNote;
+    }
     return this.incidentRepo.save(incident);
   }
 }

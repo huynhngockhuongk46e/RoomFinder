@@ -29,6 +29,12 @@ export class Schedule {
   @Column({ name: 'end_time', type: 'time' })
   endTime: string;
 
+  @Column({ name: 'start_date', type: 'date', nullable: true })
+  startDate: string | null;
+
+  @Column({ name: 'end_date', type: 'date', nullable: true })
+  endDate: string | null;
+
   @ManyToOne(() => Room, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'room_id' })
   room: Room;
