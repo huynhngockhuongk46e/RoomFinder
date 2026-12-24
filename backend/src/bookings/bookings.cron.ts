@@ -28,7 +28,6 @@ export class BookingsCron {
     const upcomingBookings = await this.bookingRepo.find({
       where: {
         date: todayStr,
-        startTime: currentTime,
         status: BookingStatus.CONFIRMED,
         isReminderSent: false,
       },
@@ -36,14 +35,25 @@ export class BookingsCron {
     });
 
     for (const booking of upcomingBookings) {
-      await this.mailService.sendCheckInEmail(
-        booking.user.email,
-        booking.room.name,
-        booking.startTime,
-        booking.id,
-      );
-      booking.isReminderSent = true;
-      await this.bookingRepo.save(booking);
+      const [hours, minutes] = booking.startTime.split(':').map(Number);
+      const startDateTime = new Date(now);
+      startDateTime.setHours(hours, minutes, 0, 0);
+      const minutesUntilStart =
+        (startDateTime.getTime() - now.getTime()) / (1000 * 60);
+
+      if (minutesUntilStart <= 15 && minutesUntilStart > 5) {
+        await this.mailService.sendCheckInEmail(
+          booking.user.email,
+          booking.room.name,
+          booking.startTime,
+          booking.id,
+        );
+        booking.isReminderSent = true;
+        await this.bookingRepo.save(booking);
+        this.logger.log(
+          `Đã gửi email nhắc nhận phòng trước 15 phút cho booking ${booking.id} (${booking.room.name} lúc ${booking.startTime})`,
+        );
+      }
     }
 
     await this.bookingsService.handleAutoCompleteBookings();
@@ -69,7 +79,7 @@ export class BookingsCron {
       const minutesRemaining =
         (endDateTime.getTime() - now.getTime()) / (1000 * 60);
 
-      if (minutesRemaining <= 10 && minutesRemaining > 0) {
+      if (minutesRemaining <= 5 && minutesRemaining > 0) {
         await this.mailService.sendReminderEmail(
           booking.user.email,
           booking.room.name,
@@ -78,7 +88,7 @@ export class BookingsCron {
         booking.isEndReminderSent = true;
         await this.bookingRepo.save(booking);
         this.logger.log(
-          `Đã gửi email nhắc sắp hết giờ cho phòng ${booking.room.name}`,
+          `Đã gửi email nhắc sắp hết giờ trước 5 phút cho phòng ${booking.room.name}`,
         );
       }
     }

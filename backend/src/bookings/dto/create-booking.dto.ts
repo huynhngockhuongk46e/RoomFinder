@@ -1,4 +1,14 @@
-import { IsDateString, IsNotEmpty, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
+import { RoomType } from '../../rooms/entities/room.entity.js';
 
 export class CreateBookingDto {
   @IsNotEmpty()
@@ -16,4 +26,17 @@ export class CreateBookingDto {
   @IsNotEmpty()
   @IsString()
   endTime: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  capacity: number;
+
+  @IsOptional()
+  @IsEnum(RoomType)
+  roomType?: RoomType;
+
+  @IsOptional()
+  @IsString()
+  purpose?: string;
 }
