@@ -11,6 +11,9 @@ async function bootstrap() {
   app.enableCors({ origin: true, credentials: true });
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
   });
 
   // Tất cả route có tiền tố /api
@@ -18,6 +21,7 @@ async function bootstrap() {
 
   // Tự động kiểm tra dữ liệu đầu vào
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.enableShutdownHooks();
 
   const port = process.env.PORT || 3000;
   await app.listen(port);

@@ -15,6 +15,8 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { Incident } from './incidents/entities/incident.entity.js';
 import { IncidentsModule } from './incidents/incidents.module.js';
 import { StatisticsModule } from './statistics/statistics.module.js';
+import { SystemSetting } from './settings/entities/system-setting.entity.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -34,7 +36,7 @@ import { StatisticsModule } from './statistics/statistics.module.js';
         username: configService.get<string>('DB_USER', 'root'),
         password: configService.get<string>('DB_PASS', ''),
         database: configService.get<string>('DB_NAME', 'databasephonghoc'),
-        entities: [User, Room, Schedule, Booking, Incident],
+        entities: [User, Room, Schedule, Booking, Incident, SystemSetting],
         synchronize: true, // Tự động đồng bộ bảng (chỉ dùng khi dev)
         charset: 'utf8mb4',
       }),
@@ -46,6 +48,7 @@ import { StatisticsModule } from './statistics/statistics.module.js';
     BookingsModule,
     IncidentsModule,
     StatisticsModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
