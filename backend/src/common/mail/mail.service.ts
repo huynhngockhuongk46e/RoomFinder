@@ -18,7 +18,7 @@ function escapeHtml(value: string): string {
 
 @Injectable()
 export class MailService {
-  private readonly transporter: nodemailer.Transporter;
+  private readonly transporter: nodemailer.Transporter | null;
   private readonly logger = new Logger(MailService.name);
   private readonly mailUser: string;
 
@@ -29,9 +29,12 @@ export class MailService {
     const pass = this.configService.get<string>('MAIL_PASS');
 
     if (!host || !user || !pass || !Number.isInteger(port)) {
-      throw new Error(
-        'Thiếu cấu hình MAIL_HOST, MAIL_PORT, MAIL_USER hoặc MAIL_PASS',
+      this.logger.warn(
+        'Chưa cấu hình đầy đủ MAIL_HOST/MAIL_PORT/MAIL_USER/MAIL_PASS — tạm tắt gửi email.',
       );
+      this.mailUser = '';
+      this.transporter = null;
+      return;
     }
 
     this.mailUser = user;
@@ -44,6 +47,12 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
+    if (!this.transporter) {
+      this.logger.warn(
+        `Bỏ qua gửi email khôi phục tới ${to} vì chưa cấu hình SMTP`,
+      );
+      return;
+    }
     const safeEmail = escapeHtml(to);
     const safeToken = escapeHtml(token);
     const frontendUrl = this.configService.get<string>(
@@ -83,6 +92,12 @@ export class MailService {
     startTime: string,
     bookingId: string,
   ): Promise<void> {
+    if (!this.transporter) {
+      this.logger.warn(
+        `Bỏ qua gửi email nhắc nhận phòng cho booking ${bookingId} vì chưa cấu hình SMTP`,
+      );
+      return;
+    }
     const safeRoomName = escapeHtml(roomName);
     const safeStartTime = escapeHtml(String(startTime).slice(0, 5));
     const frontendUrl = this.configService.get<string>(
@@ -119,8 +134,19 @@ export class MailService {
     roomName: string,
     endTime: string,
   ): Promise<void> {
+    if (!this.transporter) {
+      this.logger.warn(
+        `Bỏ qua gửi email nhắc hết giờ tới ${to} vì chưa cấu hình SMTP`,
+      );
+      return;
+    }
     const safeRoomName = escapeHtml(roomName);
     const safeEndTime = escapeHtml(endTime);
+    const frontendUrl = this.configService.get<string>(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
+    const studentUrl = `${frontendUrl.replace(/\/$/, '')}/student`;
 
     try {
       await this.transporter.sendMail({
@@ -132,7 +158,7 @@ export class MailService {
             <h2 style="color: #f59e0b;">Sắp hết giờ sử dụng phòng!</h2>
             <p>Lượt đặt phòng <b>${safeRoomName}</b> của bạn sẽ kết thúc lúc <b>${safeEndTime}</b> (còn khoảng 5 phút nữa).</p>
             <p>Vui lòng truy cập hệ thống để chọn <b>Gia hạn</b> nếu muốn dùng tiếp hoặc kết thúc sử dụng phòng.</p>
-            <a href="http://localhost:5173/student" style="display: inline-block; padding: 10px 20px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 15px;">Truy cập hệ thống</a>
+            <a href="${studentUrl}" style="display: inline-block; padding: 10px 20px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 15px;">Truy cập hệ thống</a>
           </div>
         `,
       });

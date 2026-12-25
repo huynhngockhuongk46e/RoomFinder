@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Logger,
   Param,
   Patch,
   Post,
@@ -10,9 +11,12 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { memoryStorage } from 'multer';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
@@ -34,7 +38,67 @@ const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 @UseGuards(JwtAuthGuard)
 @Controller('incidents')
 export class IncidentsController {
-  constructor(private readonly incidentsService: IncidentsService) {}
+  private readonly logger = new Logger(IncidentsController.name);
+
+  constructor(
+    private readonly incidentsService: IncidentsService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  private async saveIncidentImage(file: Express.Multer.File): Promise<string> {
+    const cloudName = this.configService
+      .get<string>('CLOUDINARY_CLOUD_NAME', '')
+      .trim();
+    const apiKey = this.configService
+      .get<string>('CLOUDINARY_API_KEY', '')
+      .trim();
+    const apiSecret = this.configService
+      .get<string>('CLOUDINARY_API_SECRET', '')
+      .trim();
+
+    if (cloudName && apiKey && apiSecret) {
+      const folder = 'qnu-roomfinder/incidents';
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+      const signature = createHash('sha1')
+        .update(signaturePayload)
+        .digest('hex');
+
+      const dataUri = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+      const formData = new FormData();
+      formData.append('file', dataUri);
+      formData.append('api_key', apiKey);
+      formData.append('timestamp', String(timestamp));
+      formData.append('folder', folder);
+      formData.append('signature', signature);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+        { method: 'POST', body: formData },
+      );
+
+      if (!response.ok) {
+        const errText = await response.text();
+        this.logger.error(`Lỗi tải ảnh lên Cloudinary: ${errText}`);
+        throw new BadRequestException(
+          'Không thể tải ảnh minh họa lên máy chủ lưu trữ. Vui lòng thử lại.',
+        );
+      }
+
+      const data = (await response.json()) as { secure_url?: string };
+      if (data.secure_url) {
+        return data.secure_url;
+      }
+    }
+
+    const uploadsDir = join(process.cwd(), 'uploads');
+    mkdirSync(uploadsDir, { recursive: true });
+    const ext = extname(file.originalname || '').toLowerCase();
+    const safeExt = ALLOWED_IMAGE_EXTS.has(ext) ? ext : '.png';
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${safeExt}`;
+    writeFileSync(join(uploadsDir, filename), file.buffer);
+    return `/uploads/${filename}`;
+  }
 
   @Post()
   @UseInterceptors(
@@ -56,25 +120,15 @@ export class IncidentsController {
         }
         callback(null, true);
       },
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (_request, file, callback) => {
-          const ext = extname(file.originalname || '').toLowerCase();
-          const safeExt = ALLOWED_IMAGE_EXTS.has(ext) ? ext : '.png';
-          const randomName = `${Date.now()}-${Math.round(
-            Math.random() * 1e9,
-          )}`;
-          callback(null, `${randomName}${safeExt}`);
-        },
-      }),
+      storage: memoryStorage(),
     }),
   )
-  create(
+  async create(
     @CurrentUser('id') userId: string,
     @Body() dto: CreateIncidentDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    const imageUrl = file ? `/uploads/${file.filename}` : null;
+    const imageUrl = file ? await this.saveIncidentImage(file) : null;
     return this.incidentsService.create(userId, dto, imageUrl);
   }
 

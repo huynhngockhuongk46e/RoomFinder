@@ -32,13 +32,17 @@ import { SettingsModule } from './settings/settings.module.js';
       useFactory: (configService: ConfigService) => ({
         type: 'mysql',
         host: configService.get<string>('DB_HOST', 'localhost'),
-        port: configService.get<number>('DB_PORT', 3306),
+        port: Number(configService.get<string>('DB_PORT', '3306')),
         username: configService.get<string>('DB_USER', 'root'),
         password: configService.get<string>('DB_PASS', ''),
-        database: configService.get<string>('DB_NAME', 'databasephonghoc'),
+        database: configService.get<string>('DB_NAME', 'phonghoc_db'),
         entities: [User, Room, Schedule, Booking, Incident, SystemSetting],
-        synchronize: true, // Tự động đồng bộ bảng (chỉ dùng khi dev)
+        synchronize: true, // Tự động đồng bộ bảng
         charset: 'utf8mb4',
+        ssl:
+          configService.get<string>('DB_SSL') === 'true'
+            ? { rejectUnauthorized: false }
+            : undefined,
       }),
     }),
     AuthModule,

@@ -6,7 +6,15 @@ import FilterBar from './FilterBar';
 import '../styles/adminIncidents.css';
 
 const PAGE_SIZE = 5;
-const API_BASE_URL = 'http://localhost:3000';
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+).replace(/\/api\/?$/, '');
+
+function resolveIncidentImageUrl(imageUrl) {
+  if (!imageUrl) return '';
+  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+  return `${API_BASE_URL}${imageUrl}`;
+}
 
 const STATUS_OPTIONS = ['Mới', 'Đã tiếp nhận', 'Đang xử lý', 'Đã xử lý', 'Đã đóng'];
 
@@ -740,13 +748,13 @@ export default function AdminIncidents() {
                 <div className="incidents-detail-photo">
                   {selectedIncident.imageUrl ? (
                     <a
-                      href={`${API_BASE_URL}${selectedIncident.imageUrl}`}
+                      href={resolveIncidentImageUrl(selectedIncident.imageUrl)}
                       target="_blank"
                       rel="noreferrer"
                       title="Xem ảnh kích thước đầy đủ"
                     >
                       <img
-                        src={`${API_BASE_URL}${selectedIncident.imageUrl}`}
+                        src={resolveIncidentImageUrl(selectedIncident.imageUrl)}
                         alt={`Ảnh sự cố ${selectedIncident.title}`}
                       />
                     </a>
