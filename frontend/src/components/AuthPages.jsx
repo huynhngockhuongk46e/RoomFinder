@@ -145,13 +145,10 @@ function CaptchaRow({
         aria-label={`Làm mới mã Captcha (${countdown} giây)`}
       >
         <span
-          className="qnu3d-captcha-progress"
+          className={`qnu3d-captcha-progress${loading || countdown >= 60 ? ' is-resetting' : ''}`}
           style={{ '--countdown-progress': `${progress}%` }}
           aria-hidden="true"
         />
-        <span className="qnu3d-captcha-countdown">
-          {loading ? '…' : countdown}
-        </span>
       </button>
     </div>
   );
@@ -298,11 +295,11 @@ function useAuthIntegrations() {
     if (captchaLoading || !captcha.svg) return undefined;
     const timer = window.setInterval(() => {
       setCountdown((prev) => {
-        if (prev <= 1) {
+        if (prev <= 0) {
           window.setTimeout(() => {
             void refreshCaptcha();
           }, 0);
-          return 60;
+          return 0;
         }
         return prev - 1;
       });
